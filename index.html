@@ -124,7 +124,9 @@ const FIREBASE_CONFIG = {
   appId: "1:522396291185:web:6886c9f243d2aeb1d90bd0"
 };
 const FAMILY_ID = 'famille';
-const APP_VERSION = '1.5';
+// Clé publique « Web Push » (Console Firebase > Paramètres > Cloud Messaging > Certificats Web Push)
+const VAPID_KEY = '';
+const APP_VERSION = '2.0';
 const APP_NAME = 'Dar El Kouhen';
 const DEVELOPER = 'AEK';
 
@@ -253,7 +255,9 @@ function FirebaseBackend(){
       let db;
       try { db = fs.initializeFirestore(app, {localCache: fs.persistentLocalCache({tabManager: fs.persistentMultipleTabManager()})}); }
       catch(e){ db = fs.getFirestore(app); }
-      fb = {auth, authM, fs, db};
+      fb = {app, auth, authM, fs, db, msg: null};
+      // Messages reçus quand l'app est ouverte
+      if (VAPID_KEY && 'Notification' in window && Notification.permission === 'granted') this.refreshPush().catch(() => {});
       authM.onAuthStateChanged(auth, user => {
         unsubs.forEach(u => u()); unsubs = [];
         state.user = user;
@@ -275,6 +279,32 @@ function FirebaseBackend(){
       await fb.fs.setDoc(fb.fs.doc(fb.db, 'families', FAMILY_ID, c, id), clean);
     },
     async del(c, id){ await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'families', FAMILY_ID, c, id)); },
+    async loadMessaging(){
+      if (fb.msg) return fb.msg;
+      const m = await import(base + 'firebase-messaging.js');
+      if (!(await m.isSupported())) throw new Error('unsupported');
+      const messaging = m.getMessaging(fb.app);
+      m.onMessage(messaging, p => toast(`🔔 ${p.notification?.title || ''} ${p.notification?.body || ''}`.trim()));
+      return fb.msg = {m, messaging};
+    },
+    async refreshPush(){
+      if (!VAPID_KEY) throw new Error('vapid');
+      const {m, messaging} = await this.loadMessaging();
+      const reg = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready;
+      const token = await m.getToken(messaging, {vapidKey: VAPID_KEY, serviceWorkerRegistration: reg});
+      if (!token) throw new Error('token');
+      const id = token.replace(/[^A-Za-z0-9_-]/g, '').slice(-60);
+      const old = lsGet('pushDevice', '');
+      if (old && old !== id) await this.del('devices', old).catch(() => {});
+      await this.set('devices', id, {token, who: state.who || '', ua: navigator.userAgent.slice(0, 120), at: Date.now()});
+      lsSet('pushDevice', id); return id;
+    },
+    async disablePush(){
+      const id = lsGet('pushDevice', '');
+      if (id) await this.del('devices', id);
+      try { const {m, messaging} = await this.loadMessaging(); await m.deleteToken(messaging); } catch(e){}
+      lsSet('pushDevice', '');
+    },
     async login(email, pw){ await fb.authM.signInWithEmailAndPassword(fb.auth, email, pw); },
     async logout(){ await fb.authM.signOut(fb.auth); },
   };
@@ -496,6 +526,22 @@ function formCourse(c = {}, kidId){
     onDelete: c.id ? () => remove('schedule', c.id) : null });
 }
 
+/* ---- Notifications ---- */
+function notifCard(){
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const supported = 'Notification' in window && 'serviceWorker' in navigator;
+  const on = supported && Notification.permission === 'granted' && lsGet('pushDevice', '');
+  let body;
+  if (isIOS && !standalone) body = `<p class="note">Sur iPhone, installez d'abord l'app : Safari → Partager → <b>Sur l'écran d'accueil</b>, puis ouvrez-la depuis l'icône (iOS 16.4 minimum).</p>`;
+  else if (!supported) body = `<p class="note">Ce navigateur ne gère pas les notifications. Utilisez Chrome (Android) ou l'app installée (iPhone).</p>`;
+  else if (Notification.permission === 'denied') body = `<p class="note">Notifications bloquées. Autorisez-les dans les réglages du téléphone pour cette app, puis revenez ici.</p>`;
+  else if (on) body = `<p>✅ Activées sur ce téléphone.</p><div class="btns"><button class="btn ghost small" data-act="push-test">Envoyer un test</button><button class="btn danger small" data-act="push-off">Désactiver</button></div>`;
+  else body = `<div class="btns"><button class="btn small" data-act="push-on">Activer sur ce téléphone</button></div>`;
+  return `<div class="card"><h2>🔔 Notifications</h2>${body}
+    <p class="note">Vous recevrez : 💊 chaque prise de médicament à l'heure prévue · ⚽ les activités 1 h avant · 📚 les devoirs, contrôles et événements du lendemain à 18 h · 🎂 les anniversaires (J-7, la veille et le jour même) à 8 h. Délai possible : jusqu'à 15 min.</p></div>`;
+}
+
 /* ---- Santé ---- */
 function viewHealth(){
   const t = today();
@@ -588,6 +634,7 @@ function viewSettings(){
       ${rs.map(r => `<div class="row" data-act="edit-routine" data-id="${r.id}" style="${r.active===false?'opacity:.5':''}"><div class="t"><b>${esc(r.title)}</b>
         <small>${CATS[r.cat]||''} · ${kidsLabel(r.childIds)} · ${DAYS.filter(([d]) => (r.days||[]).includes(d)).map(([,l]) => l).join(' ')} · ${r.stars||1}⭐</small></div></div>`).join('')}
       <div class="btns"><button class="btn ghost small" data-act="edit-routine">+ Nouvelle tâche</button></div></div>
+    ${backend.mode === 'firebase' ? notifCard() : ''}
     <div class="card"><h2>💾 Sauvegarde</h2>
       <div class="btns"><button class="btn ghost small" data-act="export">Exporter (JSON)</button><button class="btn ghost small" data-act="import">Importer</button></div>
       <p class="note">${backend.mode === 'firebase' ? `Synchronisé avec Firebase${state.user ? ' · connecté : ' + esc(state.user.email) : ''}.` : 'Mode démo : rien n\'est synchronisé. Renseignez FIREBASE_CONFIG pour partager avec maman.'}</p>
@@ -863,6 +910,17 @@ document.addEventListener('click', e => {
         toast(skipped ? `Import : ${n} éléments, ${skipped} ignorés (enfant introuvable)` : `Import terminé (${n} éléments)`); } catch(err){ toast('Fichier invalide'); } };
       inp.click(); break; }
     case 'logout': backend.logout(); break;
+    case 'push-on': {
+      // La demande d'autorisation doit partir directement du clic (obligatoire sur iPhone)
+      Notification.requestPermission().then(async perm => {
+        if (perm !== 'granted') { toast('Notifications refusées dans les réglages du téléphone'); render(); return; }
+        try { await backend.refreshPush(); toast('🔔 Notifications activées'); }
+        catch(err){ console.error(err); toast(err.message === 'vapid' ? 'Configuration des notifications pas encore terminée' : "Impossible d'activer les notifications"); }
+        render();
+      });
+      break; }
+    case 'push-off': backend.disablePush().then(() => { toast('Notifications désactivées sur ce téléphone'); render(); }); break;
+    case 'push-test': save('events', {title:'Test de notification', date: today(), emoji:'🔔', childIds: [], notes:'', testPush: true}).then(() => toast('Test programmé : notification dans 15 min maximum')); break;
   }
 });
 document.addEventListener('change', e => {
