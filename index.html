@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nos enfants – Suivi quotidien</title>
+<meta name="theme-color" content="#4F46E5">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nos enfants">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  :root{
+    --bg:#F5F6FB; --card:#fff; --ink:#1F2340; --muted:#6B7090; --line:#E6E8F2;
+    --brand:#4F46E5; --brand-soft:#EEF0FF; --ok:#16A34A; --ok-soft:#E8F7EE;
+    --warn:#D97706; --warn-soft:#FFF5E6; --bad:#DC2626; --bad-soft:#FDECEC;
+    --star:#F59E0B; --radius:16px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  button,input,select,textarea{font:inherit;color:inherit}
+  header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 16px 8px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .top h1{font-size:20px;margin:0}
+  .top .date{color:var(--muted);font-size:13px;text-transform:capitalize}
+  .icon-btn{border:0;background:var(--card);width:40px;height:40px;border-radius:12px;font-size:19px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:14px;display:flex;align-items:center;gap:6px}
+  .chip.on{border-color:var(--brand);background:var(--brand-soft);color:var(--brand);font-weight:600}
+  main{padding:4px 16px calc(96px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+  .card{background:var(--card);border-radius:var(--radius);padding:14px;margin:10px 0;box-shadow:0 1px 3px rgba(20,20,60,.05)}
+  .card h2{font-size:16px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+  .card h3{font-size:13px;margin:12px 0 4px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .kid-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+  .avatar{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:22px;flex:none}
+  .kid-head .name{font-weight:700;font-size:16px}
+  .kid-head .sub{color:var(--muted);font-size:12.5px}
+  .stars{margin-left:auto;font-weight:700;color:var(--star);white-space:nowrap}
+  .bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0 4px}
+  .bar>i{display:block;height:100%;background:var(--ok);border-radius:99px;transition:width .3s}
+  .row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+  .row:first-of-type{border-top:0}
+  .row .t{flex:1;min-width:0}
+  .row .t b{font-weight:600}
+  .row .t small{display:block;color:var(--muted);font-size:12.5px}
+  .check{width:28px;height:28px;border-radius:9px;border:2px solid #C9CCE0;background:#fff;flex:none;display:grid;place-items:center;font-size:16px;color:#fff}
+  .check.on{background:var(--ok);border-color:var(--ok)}
+  .done .t b{text-decoration:line-through;color:var(--muted)}
+  .tag{font-size:11.5px;padding:2px 8px;border-radius:99px;background:var(--brand-soft);color:var(--brand);white-space:nowrap}
+  .tag.bad{background:var(--bad-soft);color:var(--bad)} .tag.warn{background:var(--warn-soft);color:var(--warn)} .tag.ok{background:var(--ok-soft);color:var(--ok)}
+  .pill{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:4px 9px;font-size:13px;font-weight:600}
+  .pill.on{background:var(--ok);border-color:var(--ok);color:#fff}
+  .empty{color:var(--muted);font-size:14px;padding:6px 0}
+  .btn{border:0;border-radius:12px;padding:10px 14px;font-weight:600;background:var(--brand);color:#fff}
+  .btn.ghost{background:var(--brand-soft);color:var(--brand)}
+  .btn.danger{background:var(--bad-soft);color:var(--bad)}
+  .btn.small{padding:7px 11px;font-size:13.5px}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .fab{position:fixed;right:18px;bottom:calc(84px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:18px;border:0;background:var(--brand);color:#fff;font-size:28px;box-shadow:0 6px 18px rgba(79,70,229,.35);z-index:6}
+  nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:7}
+  nav button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--muted);padding:4px 0}
+  nav button span{font-size:21px;filter:grayscale(1);opacity:.6}
+  nav button.on{color:var(--brand);font-weight:700}
+  nav button.on span{filter:none;opacity:1}
+  .banner{display:flex;gap:10px;overflow-x:auto;padding:4px 0;scrollbar-width:none}
+  .banner::-webkit-scrollbar{display:none}
+  .up{flex:none;background:var(--card);border-radius:14px;padding:10px 12px;min-width:150px;box-shadow:0 1px 3px rgba(20,20,60,.05)}
+  .up .e{font-size:20px} .up b{display:block;font-size:13.5px;margin-top:2px} .up small{color:var(--muted);font-size:12px}
+  .seg{display:flex;background:#E9EBF5;border-radius:12px;padding:3px;margin:8px 0}
+  .seg button{flex:1;border:0;background:none;padding:7px;border-radius:9px;font-size:13.5px;font-weight:600;color:var(--muted)}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+  .money{font-size:26px;font-weight:800}
+  .kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+  .kv dt{color:var(--muted)} .kv dd{margin:0}
+  /* Modal */
+  .modal-bg{position:fixed;inset:0;background:rgba(15,18,40,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+  .modal{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+  .modal h2{margin:0 0 12px;font-size:18px}
+  .field{margin:10px 0}
+  .field label.l{display:block;font-size:13px;color:var(--muted);margin-bottom:4px;font-weight:600}
+  .field input,.field select,.field textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;font-size:16px}
+  .field textarea{min-height:70px}
+  .opts{display:flex;flex-wrap:wrap;gap:6px}
+  .opts label{display:flex;align-items:center;gap:6px;border:1.5px solid var(--line);border-radius:10px;padding:6px 10px;font-size:14px}
+  .opts input{width:auto;margin:0}
+  .opts label:has(input:checked){border-color:var(--brand);background:var(--brand-soft);color:var(--brand);font-weight:600}
+  .login{max-width:380px;margin:12vh auto;padding:0 20px;text-align:center}
+  .login img{width:84px;border-radius:22px}
+  .note{font-size:12.5px;color:var(--muted)}
+  .toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1F2340;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;opacity:0;transition:opacity .25s;pointer-events:none}
+  .toast.show{opacity:1}
+  .demo{background:var(--warn-soft);color:var(--warn);font-size:12px;padding:6px 10px;border-radius:10px;margin-top:6px}
+  a{color:var(--brand)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" class="toast"></div>
+
+<script type="module">
+/* =====================================================================
+   CONFIGURATION
+   Collez ici la configuration Firebase (Console Firebase > Paramètres
+   du projet > Vos applications > Config). Laissez null pour le mode démo
+   (données stockées seulement sur ce téléphone).
+   ===================================================================== */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDqvkat1bjA5lqduCaEag8LNjxXgQ-NCV8",
+  authDomain: "mes-enfants-b56d4.firebaseapp.com",
+  projectId: "mes-enfants-b56d4",
+  storageBucket: "mes-enfants-b56d4.firebasestorage.app",
+  messagingSenderId: "522396291185",
+  appId: "1:522396291185:web:6886c9f243d2aeb1d90bd0"
+};
+const FAMILY_ID = 'famille';
+const APP_VERSION = '1.0';
+
+/* ---------------------------- Utilitaires --------------------------- */
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const today = () => ymd(new Date());
+const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate()+n); return ymd(d); };
+const diffDays = (a, b) => Math.round((parse(b) - parse(a)) / 86400000); // b - a
+const fmtDate = (s, opt = {day:'numeric', month:'short'}) => s ? parse(s).toLocaleDateString('fr-FR', opt) : '';
+const fmtLong = s => parse(s).toLocaleDateString('fr-FR', {weekday:'long', day:'numeric', month:'long'});
+const dh = n => (Math.round(n*100)/100).toLocaleString('fr-FR') + ' DH';
+const DAYS = [[1,'L'],[2,'M'],[3,'Me'],[4,'J'],[5,'V'],[6,'S'],[0,'D']];
+const relDays = n => n === 0 ? "aujourd'hui" : n === 1 ? 'demain' : n === -1 ? 'hier' : n > 0 ? `dans ${n} j` : `il y a ${-n} j`;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 1800); }
+function confirmBox(msg, ok = 'Confirmer'){
+  return new Promise(res => {
+    const bg = document.createElement('div'); bg.className = 'modal-bg'; bg.style.zIndex = 40;
+    bg.innerHTML = `<div class="modal"><h2>${esc(msg)}</h2><div class="btns"><button class="btn danger" data-y>${esc(ok)}</button><button class="btn ghost" data-n>Annuler</button></div></div>`;
+    document.body.appendChild(bg);
+    const done = v => { bg.remove(); res(v); };
+    bg.querySelector('[data-y]').onclick = () => done(true);
+    bg.querySelector('[data-n]').onclick = () => done(false);
+    bg.addEventListener('click', e => { if (e.target === bg) done(false); });
+  });
+}
+function lsGet(k, d){ try { const v = localStorage.getItem(k); return v === null ? d : v; } catch(e){ return d; } }
+function lsSet(k, v){ try { localStorage.setItem(k, v); } catch(e){} }
+
+/* ------------------------- Calendrier scolaire ------------------------
+   Calendrier AEFE 2026-2027 au Maroc (à confirmer avec l'école).
+   "end" = dernier jour de vacances (la reprise est le lendemain). */
+const SCHOOL_HOLIDAYS = [
+  {title:"Vacances d'automne", start:'2026-10-17', end:'2026-11-01', note:'Reprise lundi 2 nov.'},
+  {title:'Vacances de Noël', start:'2026-12-19', end:'2027-01-03', note:'Reprise lundi 4 janv.'},
+  {title:"Vacances d'hiver", start:'2027-02-20', end:'2027-03-07', note:'Reprise lundi 8 mars'},
+  {title:'Vacances de printemps', start:'2027-04-24', end:'2027-05-09', note:'Reprise lundi 10 mai'},
+  {title:"Grandes vacances d'été", start:'2027-07-03', end:'2027-08-31', note:'Fin des cours vendredi 2 juillet – rentrée 2027 à confirmer'},
+];
+const PUBLIC_HOLIDAYS = [
+  {title:"Fête de l'Indépendance", date:'2026-11-18'},
+  {title:'Nouvel An', date:'2027-01-01'},
+  {title:"Manifeste de l'Indépendance", date:'2027-01-11'},
+  {title:'Nouvel An amazigh', date:'2027-01-14'},
+  {title:'Aïd al-Fitr', date:'2027-03-10', approx:true},
+  {title:'Fête du Travail', date:'2027-05-01'},
+  {title:'Aïd al-Adha', date:'2027-05-17', approx:true},
+  {title:"Nouvel An de l'Hégire", date:'2027-06-06', approx:true},
+  {title:'Fête du Trône', date:'2027-07-30'},
+  {title:'Allégeance Oued Eddahab', date:'2027-08-14'},
+  {title:'Aïd al-Mawlid', date:'2027-08-15', approx:true},
+  {title:'Révolution du Roi et du Peuple', date:'2027-08-20'},
+  {title:'Fête de la Jeunesse', date:'2027-08-21'},
+];
+
+/* ---------------------------- Données ------------------------------ */
+const COLS = ['children','routines','done','homework','treatments','doses','health','money','stars','contacts','events'];
+const data = {}; COLS.forEach(c => data[c] = {});
+const list = c => Object.values(data[c]);
+const children = () => list('children').sort((a,b) => (a.order ?? 9) - (b.order ?? 9));
+const childById = id => data.children[id];
+
+const CATS = {maison:'🏠 Maison', ecole:'🎒 École', lecture:'📖 Lecture', rangement:'🧸 Rangement', hygiene:'🪥 Hygiène', repas:'🍽️ Repas', autre:'✨ Autre'};
+const KINDS = {ami:'Ami(e)', cousin:'Cousin', cousine:'Cousine', famille:'Famille', autre:'Autre'};
+
+// Tâches proposées automatiquement à l'ajout d'un enfant, selon son âge.
+function defaultRoutinesFor(kid){
+  const age = kid.birth ? ageOf(kid.birth) : 6;
+  const all = [1,2,3,4,5,6,0], school = [1,2,4,5], eveSchool = [0,1,2,3,4];
+  const r = (key, title, cat, days, stars=1) => ({id:`${kid.id}-${key}`, title, cat, childIds:[kid.id], days, stars, active:true});
+  const base = [r('dents-m', 'Brossage des dents (matin)', 'hygiene', all), r('dents-s', 'Brossage des dents (soir)', 'hygiene', all)];
+  if (age < 5) return [...base, r('jouets', 'Ranger ses jouets', 'rangement', all), r('histoire', 'Histoire du soir', 'lecture', all), r('repas', 'Bien manger son repas', 'repas', all)];
+  return [...base,
+    r('devoirs', 'Faire ses devoirs', 'ecole', school, 2),
+    r('cartable', 'Préparer son cartable', 'ecole', eveSchool),
+    r('lecture', age >= 9 ? 'Lecture 20 min' : 'Lecture 15 min', 'lecture', all, 2),
+    r('chambre', 'Ranger sa chambre', 'rangement', all),
+    r('aide', 'Aider à la maison (table, linge…)', 'maison', [6,0], 2)];
+}
+
+/* ----------------------------- Stockage ----------------------------- */
+const LOCAL_KEY = 'nos_enfants_demo_v1';
+let backend = null;
+
+const LocalBackend = {
+  mode: 'demo',
+  async start(){
+    try { const raw = localStorage.getItem(LOCAL_KEY); if (raw){ const d = JSON.parse(raw); COLS.forEach(c => data[c] = d[c] || {}); } } catch(e){}
+    state.ready = true; render();
+  },
+  save(){ try { localStorage.setItem(LOCAL_KEY, JSON.stringify(data)); } catch(e){} },
+  async set(c, id, obj){ data[c][id] = {...obj, id}; this.save(); render(); },
+  async del(c, id){ delete data[c][id]; this.save(); render(); },
+  async logout(){},
+};
+
+function FirebaseBackend(){
+  const V = '10.12.2', base = `https://www.gstatic.com/firebasejs/${V}/`;
+  let fb = null, unsubs = [];
+  return {
+    mode: 'firebase',
+    async start(){
+      const [appM, authM, fs] = await Promise.all([import(base+'firebase-app.js'), import(base+'firebase-auth.js'), import(base+'firebase-firestore.js')]);
+      const app = appM.initializeApp(FIREBASE_CONFIG);
+      const auth = authM.getAuth(app);
+      let db;
+      try { db = fs.initializeFirestore(app, {localCache: fs.persistentLocalCache({tabManager: fs.persistentMultipleTabManager()})}); }
+      catch(e){ db = fs.getFirestore(app); }
+      fb = {auth, authM, fs, db};
+      authM.onAuthStateChanged(auth, user => {
+        unsubs.forEach(u => u()); unsubs = [];
+        state.user = user;
+        if (!user){ COLS.forEach(c => data[c] = {}); state.ready = true; render(); return; }
+        state.ready = false; render();
+        let pending = new Set(COLS);
+        COLS.forEach(c => {
+          const ref = fs.collection(db, 'families', FAMILY_ID, c);
+          unsubs.push(fs.onSnapshot(ref, {includeMetadataChanges:false}, snap => {
+            const obj = {}; snap.forEach(d => obj[d.id] = {...d.data(), id:d.id}); data[c] = obj;
+            pending.delete(c); if (!pending.size) state.ready = true;
+            scheduleRender();
+          }, err => { console.error(err); toast('Accès refusé : vérifiez les règles Firebase'); state.ready = true; render(); }));
+        });
+      });
+    },
+    async set(c, id, obj){
+      const clean = JSON.parse(JSON.stringify({...obj, id}));
+      await fb.fs.setDoc(fb.fs.doc(fb.db, 'families', FAMILY_ID, c, id), clean);
+    },
+    async del(c, id){ await fb.fs.deleteDoc(fb.fs.doc(fb.db, 'families', FAMILY_ID, c, id)); },
+    async login(email, pw){ await fb.authM.signInWithEmailAndPassword(fb.auth, email, pw); },
+    async logout(){ await fb.authM.signOut(fb.auth); },
+  };
+}
+
+const save = (c, obj) => backend.set(c, obj.id || uid(), obj);
+const remove = (c, id) => backend.del(c, id);
+
+/* ------------------------------ État -------------------------------- */
+const state = {
+  tab: 'today', child: lsGet('child', 'all'), ready: false, user: null,
+  agendaSeg: 'avenir', schoolSeg: 'afaire',
+  who: lsGet('who', ''),
+};
+let renderQueued = false;
+function scheduleRender(){ if (renderQueued) return; renderQueued = true; requestAnimationFrame(() => { renderQueued = false; render(); }); }
+
+/* --------------------------- Calculs métier -------------------------- */
+const visibleKids = () => state.child === 'all' ? children() : children().filter(k => k.id === state.child);
+const ageOf = (birth, at = today()) => { const b = parse(birth), a = parse(at); let n = a.getFullYear() - b.getFullYear(); if (a.getMonth() < b.getMonth() || (a.getMonth() === b.getMonth() && a.getDate() < b.getDate())) n--; return n; };
+function nextBirthday(birth, from = today()){
+  if (!birth) return null;
+  const parts = birth.split('-'); const m = +parts[parts.length-2], d = +parts[parts.length-1];
+  const f = parse(from); let y = f.getFullYear();
+  let nd = ymd(new Date(y, m-1, d)); if (nd < from) nd = ymd(new Date(y+1, m-1, d));
+  const turning = parts.length === 3 ? parse(nd).getFullYear() - +parts[0] : null;
+  return {date: nd, inDays: diffDays(from, nd), turning};
+}
+const routinesFor = (kidId, date) => { const dow = parse(date).getDay(); return list('routines').filter(r => r.active !== false && (r.childIds||[]).includes(kidId) && (r.days||[]).includes(dow)); };
+const doneId = (rid, kid, date) => `${rid}__${kid}__${date}`;
+const starsEarned = kid => list('done').filter(d => d.childId === kid).reduce((s, d) => s + (+d.stars || 0), 0);
+const starsSpent = kid => list('stars').filter(s => s.childId === kid).reduce((s, x) => s + (+x.stars || 0), 0);
+const starsBalance = kid => starsEarned(kid) - starsSpent(kid);
+const balance = kid => list('money').filter(m => m.childId === kid).reduce((s, m) => s + (+m.amount || 0), 0);
+const activeTreatments = (kid, date = today()) => list('treatments').filter(t => t.childId === kid && (!t.start || t.start <= date) && (!t.end || t.end >= date));
+const timesOf = t => String(t.times || '').split(/[,;\s]+/).filter(Boolean).sort();
+const doseId = (tid, date, time) => `${tid}__${date}__${time.replace(':','')}`;
+
+function upcoming(daysAhead = 400){
+  const t = today(), items = [];
+  children().forEach(k => { const b = nextBirthday(k.birth); if (b && b.inDays <= daysAhead) items.push({date:b.date, e:'🎂', title:`Anniversaire de ${k.short||k.name}`, sub:`${b.turning} ans`, kind:'anniv'}); });
+  list('contacts').forEach(c => { const b = nextBirthday(c.birth); if (b && b.inDays <= daysAhead) items.push({date:b.date, e:'🎈', title:`Anniv. ${c.name}`, sub:[KINDS[c.kind], b.turning ? `${b.turning} ans` : ''].filter(Boolean).join(' · '), kind:'anniv'}); });
+  SCHOOL_HOLIDAYS.forEach(h => { if (h.end >= t) items.push({date:h.start < t ? t : h.start, e:'🏖️', title:h.title, sub: h.start <= t ? `En cours – jusqu'au ${fmtDate(h.end)}` : `${fmtDate(h.start)} → ${fmtDate(h.end)}`, kind:'vac'}); });
+  PUBLIC_HOLIDAYS.forEach(h => { if (h.date >= t) items.push({date:h.date, e:'🇲🇦', title:h.title, sub: h.approx ? 'Férié (date approx.)' : 'Jour férié', kind:'ferie'}); });
+  list('events').forEach(ev => { if ((ev.end || ev.date) >= t) items.push({date: ev.date < t ? t : ev.date, e: ev.emoji || '📌', title: ev.title, sub: [ev.end && ev.end !== ev.date ? `jusqu'au ${fmtDate(ev.end)}` : '', kidsLabel(ev.childIds)].filter(Boolean).join(' · '), kind:'event', id: ev.id}); });
+  list('homework').forEach(h => { if (!h.done && h.type === 'controle' && h.due >= t) items.push({date:h.due, e:'📝', title:`Contrôle ${h.subject||''}`.trim(), sub: childById(h.childId)?.short || '', kind:'ctrl'}); });
+  return items.filter(i => diffDays(t, i.date) <= daysAhead).sort((a,b) => a.date.localeCompare(b.date));
+}
+const kidsLabel = ids => (ids||[]).map(id => childById(id)?.short).filter(Boolean).join(', ');
+
+/* ------------------------------ Rendu -------------------------------- */
+function render(){
+  const app = $('#app');
+  if (!backend){ app.innerHTML = ''; return; }
+  if (backend.mode === 'firebase' && !state.user && state.ready) return renderLogin();
+  if (!state.ready){ app.innerHTML = `<div class="login"><p>Chargement…</p></div>`; return; }
+  const scrollY = window.scrollY;
+  const tabs = [['today','☀️',"Aujourd'hui"],['school','🎒','École'],['health','💊','Santé'],['money','💰','Argent'],['agenda','📅','Agenda']];
+  const showChips = ['today','school','health','money'].includes(state.tab);
+  app.innerHTML = `
+    <header>
+      <div class="top">
+        <div><h1>${{today:'Nos enfants',school:'École & devoirs',health:'Santé',money:'Argent de poche',agenda:'Agenda',settings:'Réglages'}[state.tab]}</h1>
+        <div class="date">${fmtLong(today())}${state.who ? ' · ' + esc(state.who) : ''}</div></div>
+        <button class="icon-btn" data-act="tab" data-v="settings" aria-label="Réglages">⚙️</button>
+      </div>
+      ${showChips ? `<div class="chips">
+        <button class="chip ${state.child==='all'?'on':''}" data-act="child" data-v="all">👨‍👩‍👧‍👦 Tous</button>
+        ${children().map(k => `<button class="chip ${state.child===k.id?'on':''}" data-act="child" data-v="${k.id}">${k.emoji} ${esc(k.short||k.name)}</button>`).join('')}
+      </div>` : ''}
+      ${backend.mode === 'demo' ? `<div class="demo">Mode démo : données enregistrées uniquement sur cet appareil.</div>` : ''}
+    </header>
+    <main>${({today:viewToday, school:viewSchool, health:viewHealth, money:viewMoney, agenda:viewAgenda, settings:viewSettings}[state.tab])()}</main>
+    ${['school','health','agenda'].includes(state.tab) ? `<button class="fab" data-act="fab" aria-label="Ajouter">+</button>` : ''}
+    <nav>${tabs.map(([id,e,l]) => `<button class="${state.tab===id?'on':''}" data-act="tab" data-v="${id}"><span>${e}</span>${l}</button>`).join('')}</nav>`;
+  window.scrollTo(0, scrollY);
+  if (!state.who && !document.querySelector('.modal-bg')) askWho();
+}
+
+function kidHead(k, right = ''){
+  return `<div class="kid-head"><div class="avatar" style="background:${k.color}">${k.emoji}</div>
+    <div><div class="name">${esc(k.short||k.name)}</div><div class="sub">${[ageOf(k.birth) + ' ans', k.classe].filter(Boolean).map(esc).join(' · ')}</div></div>
+    ${right}</div>`;
+}
+
+/* ---- Aujourd'hui ---- */
+function viewToday(){
+  const t = today();
+  if (!children().length) return `<div class="card"><h2>👋 Bienvenue</h2><p>Commencez par ajouter vos enfants : prénom, date de naissance et classe. Des tâches adaptées à leur âge seront créées automatiquement (modifiables dans les Réglages).</p><div class="btns"><button class="btn" data-act="edit-kid">+ Ajouter un enfant</button></div></div>`;
+  const up = upcoming(30).slice(0, 8);
+  let html = up.length ? `<div class="banner">${up.map(u => `<div class="up"><div class="e">${u.e}</div><b>${esc(u.title)}</b><small>${relDays(diffDays(t,u.date))} · ${esc(u.sub)}</small></div>`).join('')}</div>` : '';
+  visibleKids().forEach(k => {
+    const rs = routinesFor(k.id, t);
+    const doneCount = rs.filter(r => data.done[doneId(r.id, k.id, t)]).length;
+    const starsToday = list('done').filter(d => d.childId === k.id && d.date === t).reduce((s,d) => s + (+d.stars||0), 0);
+    const hw = list('homework').filter(h => h.childId === k.id && !h.done && h.due && h.due <= addDays(t, 1)).sort((a,b) => a.due.localeCompare(b.due));
+    const meds = activeTreatments(k.id);
+    const pct = rs.length ? Math.round(doneCount / rs.length * 100) : 0;
+    html += `<div class="card">${kidHead(k, `<div class="stars">⭐ ${starsBalance(k.id)}</div>`)}
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="note">${doneCount}/${rs.length} tâches · +${starsToday} ⭐ aujourd'hui${pct === 100 && rs.length ? ' · 🎉 Bravo !' : ''}</div>
+      ${rs.length ? `<h3>Tâches du jour</h3>` + rs.map(r => {
+        const d = data.done[doneId(r.id, k.id, t)];
+        return `<div class="row ${d?'done':''}"><button class="check ${d?'on':''}" data-act="toggle-routine" data-r="${r.id}" data-k="${k.id}">${d?'✓':''}</button>
+          <div class="t"><b>${esc(r.title)}</b><small>${CATS[r.cat]||''} · ${'⭐'.repeat(r.stars||1)}${d ? ` · validé par ${esc(d.by||'?')}` : ''}</small></div></div>`;
+      }).join('') : `<div class="empty">Aucune tâche prévue aujourd'hui.</div>`}
+      ${hw.length ? `<h3>Devoirs à rendre</h3>` + hw.map(h => hwRow(h)).join('') : ''}
+      ${meds.length ? `<h3>Médicaments</h3>` + meds.map(m => medRow(m, t)).join('') : ''}
+    </div>`;
+  });
+  return html;
+}
+
+function hwRow(h){
+  const t = today(), n = h.due ? diffDays(t, h.due) : null;
+  const tag = h.done ? '<span class="tag ok">Fait</span>' : n === null ? '' : n < 0 ? `<span class="tag bad">En retard</span>` : n <= 1 ? `<span class="tag warn">${relDays(n)}</span>` : `<span class="tag">${fmtDate(h.due)}</span>`;
+  const typeE = {devoir:'📚', controle:'📝', projet:'🧩', lecture:'📖'}[h.type] || '📚';
+  return `<div class="row ${h.done?'done':''}"><button class="check ${h.done?'on':''}" data-act="toggle-hw" data-id="${h.id}">${h.done?'✓':''}</button>
+    <div class="t" data-act="edit-hw" data-id="${h.id}"><b>${typeE} ${esc(h.subject ? h.subject + ' – ' : '')}${esc(h.title)}</b><small>${[state.child==='all' ? childById(h.childId)?.short : '', h.notes].filter(Boolean).map(esc).join(' · ')}</small></div>${tag}</div>`;
+}
+
+function medRow(m, date){
+  const times = timesOf(m);
+  return `<div class="row" style="flex-wrap:wrap"><div class="t" style="flex-basis:100%" data-act="edit-treat" data-id="${m.id}"><b>💊 ${esc(m.name)}</b><small>${[m.dose, m.end ? `jusqu'au ${fmtDate(m.end)}` : ''].filter(Boolean).map(esc).join(' · ')}</small></div>
+    <div class="opts">${times.map(tm => { const d = data.doses[doseId(m.id, date, tm)]; return `<button class="pill ${d?'on':''}" data-act="toggle-dose" data-id="${m.id}" data-time="${tm}" title="${d ? 'Donné par ' + esc(d.by||'') : ''}">${tm}${d?' ✓':''}</button>`; }).join('')}</div></div>`;
+}
+
+/* ---- École ---- */
+function viewSchool(){
+  const t = today();
+  const all = list('homework').filter(h => state.child === 'all' || h.childId === state.child);
+  const todo = all.filter(h => !h.done).sort((a,b) => (a.due||'9').localeCompare(b.due||'9'));
+  const late = todo.filter(h => h.due && h.due < t), next = todo.filter(h => !h.due || h.due >= t);
+  const done = all.filter(h => h.done).sort((a,b) => (b.due||'').localeCompare(a.due||'')).slice(0, 20);
+  const ctrl = next.filter(h => h.type === 'controle');
+  let html = `<div class="seg"><button class="${state.schoolSeg==='afaire'?'on':''}" data-act="seg-school" data-v="afaire">À faire (${todo.length})</button><button class="${state.schoolSeg==='fait'?'on':''}" data-act="seg-school" data-v="fait">Terminés</button></div>`;
+  if (state.schoolSeg === 'afaire'){
+    if (late.length) html += `<div class="card"><h2>⚠️ En retard</h2>${late.map(hwRow).join('')}</div>`;
+    if (ctrl.length) html += `<div class="card"><h2>📝 Contrôles à venir</h2>${ctrl.map(hwRow).join('')}</div>`;
+    html += `<div class="card"><h2>📚 Prochains devoirs</h2>${next.filter(h => h.type !== 'controle').map(hwRow).join('') || '<div class="empty">Rien à faire 🎉</div>'}</div>`;
+  } else {
+    html += `<div class="card"><h2>✅ Terminés</h2>${done.map(hwRow).join('') || '<div class="empty">Aucun pour le moment.</div>'}</div>`;
+  }
+  html += `<p class="note">Appuyez sur + pour ajouter un devoir, un contrôle ou un projet.</p>`;
+  return html;
+}
+
+/* ---- Santé ---- */
+function viewHealth(){
+  const t = today();
+  return visibleKids().map(k => {
+    const h = data.health[k.id] || {};
+    const act = activeTreatments(k.id);
+    const past = list('treatments').filter(x => x.childId === k.id && x.end && x.end < t).sort((a,b) => b.end.localeCompare(a.end)).slice(0, 5);
+    return `<div class="card">${kidHead(k, `<button class="btn ghost small" style="margin-left:auto" data-act="edit-health" data-k="${k.id}">Fiche</button>`)}
+      <dl class="kv">
+        <dt>Allergies</dt><dd>${esc(h.allergies || '—')}</dd>
+        <dt>Groupe sanguin</dt><dd>${esc(h.blood || '—')}</dd>
+        <dt>Médecin</dt><dd>${esc(h.doctor || '—')}${h.doctorPhone ? ` · <a href="tel:${esc(h.doctorPhone)}">${esc(h.doctorPhone)}</a>` : ''}</dd>
+        ${h.notes ? `<dt>Notes</dt><dd>${esc(h.notes)}</dd>` : ''}
+      </dl>
+      <h3>Traitements en cours</h3>
+      ${act.length ? act.map(m => medRow(m, t)).join('') : '<div class="empty">Aucun traitement en cours.</div>'}
+      ${past.length ? `<h3>Derniers traitements</h3>` + past.map(m => `<div class="row"><div class="t" data-act="edit-treat" data-id="${m.id}"><b>${esc(m.name)}</b><small>${fmtDate(m.start)} → ${fmtDate(m.end)}${m.notes ? ' · ' + esc(m.notes) : ''}</small></div></div>`).join('') : ''}
+    </div>`;
+  }).join('') + `<p class="note">Appuyez sur + pour ajouter un traitement (médicament, dose, horaires, durée).</p>`;
+}
+
+/* ---- Argent ---- */
+function viewMoney(){
+  return visibleKids().map(k => {
+    const hist = [...list('money').filter(m => m.childId === k.id).map(m => ({...m, _t:'m'})), ...list('stars').filter(s => s.childId === k.id).map(s => ({...s, _t:'s'}))]
+      .sort((a,b) => (b.date||'').localeCompare(a.date||'') || (b.at||0) - (a.at||0)).slice(0, 15);
+    return `<div class="card">${kidHead(k)}
+      <div style="display:flex;gap:16px;align-items:end">
+        <div><div class="note">Solde</div><div class="money">${dh(balance(k.id))}</div></div>
+        <div><div class="note">Étoiles</div><div class="money" style="color:var(--star)">⭐ ${starsBalance(k.id)}</div></div>
+      </div>
+      <div class="btns">
+        <button class="btn small" data-act="money" data-k="${k.id}" data-v="in">+ Donner</button>
+        <button class="btn ghost small" data-act="money" data-k="${k.id}" data-v="out">− Dépense</button>
+        <button class="btn ghost small" data-act="spend-stars" data-k="${k.id}">⭐ Échanger</button>
+      </div>
+      <h3>Historique</h3>
+      ${hist.length ? hist.map(x => x._t === 'm'
+        ? `<div class="row" data-act="edit-money" data-id="${x.id}"><div class="t"><b>${esc(x.label || (x.amount >= 0 ? 'Argent de poche' : 'Dépense'))}</b><small>${fmtDate(x.date)}${x.by ? ' · ' + esc(x.by) : ''}</small></div><b style="color:${x.amount>=0?'var(--ok)':'var(--bad)'}">${x.amount>=0?'+':''}${dh(x.amount)}</b></div>`
+        : `<div class="row" data-act="edit-stars" data-id="${x.id}"><div class="t"><b>⭐ ${esc(x.label || 'Récompense')}</b><small>${fmtDate(x.date)}${x.by ? ' · ' + esc(x.by) : ''}</small></div><b style="color:var(--star)">−${x.stars} ⭐</b></div>`).join('')
+        : '<div class="empty">Aucun mouvement.</div>'}
+    </div>`;
+  }).join('');
+}
+
+/* ---- Agenda ---- */
+function viewAgenda(){
+  const t = today(), seg = state.agendaSeg;
+  let html = `<div class="seg">${[['avenir','À venir'],['contacts','Contacts'],['vacances','Vacances']].map(([v,l]) => `<button class="${seg===v?'on':''}" data-act="seg-agenda" data-v="${v}">${l}</button>`).join('')}</div>`;
+  if (seg === 'avenir'){
+    const items = upcoming(365);
+    let month = '';
+    html += `<div class="card">` + (items.map(i => {
+      const m = parse(i.date).toLocaleDateString('fr-FR', {month:'long', year:'numeric'});
+      const head = m !== month ? `<h3>${m}</h3>` : ''; month = m;
+      return head + `<div class="row" ${i.kind==='event' ? `data-act="edit-event" data-id="${i.id}"` : ''}><div class="avatar" style="background:var(--bg);width:36px;height:36px;font-size:18px">${i.e}</div>
+        <div class="t"><b>${esc(i.title)}</b><small>${fmtDate(i.date, {weekday:'short', day:'numeric', month:'short'})} · ${esc(i.sub)}</small></div><span class="tag">${relDays(diffDays(t, i.date))}</span></div>`;
+    }).join('') || '<div class="empty">Rien de prévu.</div>') + `</div><p class="note">+ pour ajouter un événement : voyage, sortie, réunion, rendez-vous…</p>`;
+  } else if (seg === 'contacts'){
+    const groups = {ami:'👫 Amis', cousin:'👨‍👩‍👦 Cousins & cousines', famille:'👪 Famille', autre:'Autres'};
+    const g = k => k === 'cousine' ? 'cousin' : (groups[k] ? k : 'autre');
+    Object.entries(groups).forEach(([key, label]) => {
+      const cs = list('contacts').filter(c => g(c.kind) === key).sort((a,b) => a.name.localeCompare(b.name));
+      if (!cs.length) return;
+      html += `<div class="card"><h2>${label} <span class="tag">${cs.length}</span></h2>${cs.map(c => { const b = nextBirthday(c.birth);
+        return `<div class="row" data-act="edit-contact" data-id="${c.id}"><div class="t"><b>${esc(c.name)}</b><small>${[KINDS[c.kind], kidsLabel(c.childIds) ? 'de ' + kidsLabel(c.childIds) : '', c.parent ? 'Parents : ' + c.parent : ''].filter(Boolean).map(esc).join(' · ')}</small></div>
+        ${b ? `<span class="tag ${b.inDays<=14?'warn':''}">🎂 ${fmtDate(b.date)}</span>` : ''}${c.phone ? `<a class="pill" href="tel:${esc(c.phone)}" onclick="event.stopPropagation()">📞</a>` : ''}</div>`; }).join('')}</div>`;
+    });
+    if (!list('contacts').length) html += `<div class="card"><div class="empty">Ajoutez les amis, cousins et cousines avec leur date d'anniversaire (bouton +).</div></div>`;
+  } else {
+    html += `<div class="card"><h2>🏖️ Vacances scolaires 2026-2027</h2>${SCHOOL_HOLIDAYS.map(h => {
+      const cur = h.start <= t && h.end >= t, past = h.end < t;
+      return `<div class="row" style="${past?'opacity:.5':''}"><div class="t"><b>${h.title}</b><small>${fmtDate(h.start,{day:'numeric',month:'long'})} → ${fmtDate(h.end,{day:'numeric',month:'long',year:'numeric'})} · ${h.note}</small></div>${cur ? '<span class="tag ok">En cours</span>' : past ? '' : `<span class="tag">${relDays(diffDays(t,h.start))}</span>`}</div>`; }).join('')}
+      <p class="note">Calendrier AEFE Maroc. À vérifier avec l'école (Léon l'Africain).</p></div>
+      <div class="card"><h2>🇲🇦 Jours fériés</h2>${PUBLIC_HOLIDAYS.map(h => `<div class="row" style="${h.date<t?'opacity:.5':''}"><div class="t"><b>${h.title}</b><small>${fmtDate(h.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}${h.approx ? ' · date approximative (lune)' : ''}</small></div></div>`).join('')}</div>`;
+  }
+  return html;
+}
+
+/* ---- Réglages ---- */
+function viewSettings(){
+  const rs = list('routines').sort((a,b) => (a.cat||'').localeCompare(b.cat||'') || a.title.localeCompare(b.title));
+  return `
+    <div class="card"><h2>👤 Qui utilise ce téléphone ?</h2>
+      <div class="opts">${['Papa','Maman'].map(w => `<label><input type="radio" name="who" data-act="set-who" value="${w}" ${state.who===w?'checked':''}> ${w}</label>`).join('')}</div>
+      <p class="note">Sert à savoir qui a validé une tâche ou donné un médicament.</p></div>
+    <div class="card"><h2>👧 Enfants</h2>${children().map(k => `<div class="row" data-act="edit-kid" data-id="${k.id}">${kidHead(k)}</div>`).join('')}
+      <div class="btns"><button class="btn ghost small" data-act="edit-kid">+ Ajouter un enfant</button></div></div>
+    <div class="card"><h2>✅ Tâches récurrentes</h2>
+      ${rs.map(r => `<div class="row" data-act="edit-routine" data-id="${r.id}" style="${r.active===false?'opacity:.5':''}"><div class="t"><b>${esc(r.title)}</b>
+        <small>${CATS[r.cat]||''} · ${kidsLabel(r.childIds)} · ${DAYS.filter(([d]) => (r.days||[]).includes(d)).map(([,l]) => l).join(' ')} · ${r.stars||1}⭐</small></div></div>`).join('')}
+      <div class="btns"><button class="btn ghost small" data-act="edit-routine">+ Nouvelle tâche</button></div></div>
+    <div class="card"><h2>💾 Sauvegarde</h2>
+      <div class="btns"><button class="btn ghost small" data-act="export">Exporter (JSON)</button><button class="btn ghost small" data-act="import">Importer</button></div>
+      <p class="note">${backend.mode === 'firebase' ? `Synchronisé avec Firebase${state.user ? ' · connecté : ' + esc(state.user.email) : ''}.` : 'Mode démo : rien n\'est synchronisé. Renseignez FIREBASE_CONFIG pour partager avec maman.'}</p>
+      ${backend.mode === 'firebase' ? `<div class="btns"><button class="btn danger small" data-act="logout">Se déconnecter</button></div>` : ''}
+    </div>
+    <p class="note" style="text-align:center">Nos enfants v${APP_VERSION} · Developed by Ahmed El Kouhen</p>`;
+}
+
+function renderLogin(){
+  $('#app').innerHTML = `<div class="login"><img src="icon-192.png" alt=""><h1>Nos enfants</h1><p class="note">Connectez-vous avec le compte créé dans Firebase.</p>
+    <form id="loginForm"><div class="field"><input type="email" name="email" placeholder="E-mail" required autocomplete="username"></div>
+    <div class="field"><input type="password" name="pw" placeholder="Mot de passe" required autocomplete="current-password"></div>
+    <button class="btn" style="width:100%">Se connecter</button><p class="note" id="loginErr"></p></form></div>`;
+  $('#loginForm').onsubmit = async e => {
+    e.preventDefault(); const f = new FormData(e.target);
+    try { await backend.login(f.get('email').trim(), f.get('pw')); }
+    catch(err){ $('#loginErr').textContent = 'Connexion impossible : e-mail ou mot de passe incorrect.'; }
+  };
+}
+
+/* ----------------------------- Formulaires ---------------------------- */
+function openForm({title, fields, values = {}, onSave, onDelete, saveLabel = 'Enregistrer'}){
+  const bg = document.createElement('div'); bg.className = 'modal-bg';
+  const kidsOpts = children().map(k => [k.id, `${k.emoji} ${k.short||k.name}`]);
+  const f = fd => {
+    const v = values[fd.key] ?? fd.default ?? '';
+    const lab = `<label class="l">${fd.label}</label>`;
+    switch (fd.type){
+      case 'select': return `<div class="field">${lab}<select name="${fd.key}">${fd.options.map(([o,l]) => `<option value="${esc(o)}" ${String(v)===String(o)?'selected':''}>${esc(l)}</option>`).join('')}</select></div>`;
+      case 'child': return `<div class="field">${lab}<select name="${fd.key}">${kidsOpts.map(([o,l]) => `<option value="${o}" ${v===o?'selected':''}>${esc(l)}</option>`).join('')}</select></div>`;
+      case 'children': return `<div class="field">${lab}<div class="opts">${kidsOpts.map(([o,l]) => `<label><input type="checkbox" name="${fd.key}" value="${o}" ${(v||[]).includes(o)?'checked':''}> ${esc(l)}</label>`).join('')}</div></div>`;
+      case 'days': return `<div class="field">${lab}<div class="opts">${DAYS.map(([d,l]) => `<label><input type="checkbox" name="${fd.key}" value="${d}" ${(v||[]).includes(d)?'checked':''}> ${l}</label>`).join('')}</div></div>`;
+      case 'textarea': return `<div class="field">${lab}<textarea name="${fd.key}" placeholder="${esc(fd.ph||'')}">${esc(v)}</textarea></div>`;
+      case 'number': return `<div class="field">${lab}<input type="text" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" name="${fd.key}" value="${esc(v)}" placeholder="${esc(fd.ph||'')}" ${fd.req?'required':''}></div>`;
+      default: return `<div class="field">${lab}<input type="${fd.type||'text'}" name="${fd.key}" value="${esc(v)}" placeholder="${esc(fd.ph||'')}" ${fd.req?'required':''}></div>`;
+    }
+  };
+  bg.innerHTML = `<form class="modal"><h2>${title}</h2>${fields.map(f).join('')}
+    <div class="btns" style="margin-top:16px"><button class="btn" type="submit">${saveLabel}</button><button class="btn ghost" type="button" data-x="cancel">Annuler</button>
+    ${onDelete ? `<button class="btn danger" type="button" data-x="del" style="margin-left:auto">Supprimer</button>` : ''}</div></form>`;
+  document.body.appendChild(bg);
+  const close = () => bg.remove();
+  bg.addEventListener('click', e => { if (e.target === bg) close(); });
+  bg.querySelector('[data-x=cancel]').onclick = close;
+  if (onDelete) bg.querySelector('[data-x=del]').onclick = async () => { if (await confirmBox('Supprimer définitivement ?', 'Supprimer')){ onDelete(); close(); } };
+  bg.querySelector('form').onsubmit = e => {
+    e.preventDefault(); const fdata = new FormData(e.target), out = {};
+    fields.forEach(fd => {
+      if (fd.type === 'children') out[fd.key] = fdata.getAll(fd.key);
+      else if (fd.type === 'days') out[fd.key] = fdata.getAll(fd.key).map(Number);
+      else if (fd.type === 'number') out[fd.key] = fdata.get(fd.key) === '' ? '' : Number(String(fdata.get(fd.key)).replace(',', '.'));
+      else out[fd.key] = (fdata.get(fd.key) ?? '').toString().trim();
+    });
+    if (onSave(out) !== false) close();
+  };
+}
+
+function askWho(){
+  const bg = document.createElement('div'); bg.className = 'modal-bg';
+  bg.innerHTML = `<div class="modal"><h2>Bienvenue 👋</h2><p>Qui utilise ce téléphone ?</p><div class="btns">
+    <button class="btn" data-w="Papa">👨 Papa</button><button class="btn" data-w="Maman">👩 Maman</button></div></div>`;
+  document.body.appendChild(bg);
+  bg.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { state.who = b.dataset.w; lsSet('who', state.who); bg.remove(); render(); });
+}
+
+const defaultKid = () => state.child !== 'all' ? state.child : children()[0]?.id;
+
+function formHomework(h = {}){
+  openForm({ title: h.id ? 'Modifier' : 'Nouveau devoir / contrôle', values: {childId: defaultKid(), type:'devoir', due: addDays(today(), 1), ...h},
+    fields: [
+      {key:'childId', label:'Enfant', type:'child'},
+      {key:'type', label:'Type', type:'select', options:[['devoir','📚 Devoir'],['controle','📝 Contrôle / évaluation'],['projet','🧩 Projet / exposé'],['lecture','📖 Lecture']]},
+      {key:'subject', label:'Matière', ph:'Français, Maths, Arabe, Anglais…'},
+      {key:'title', label:'Description', ph:'Ex : exercices 3 et 4 page 52', req:true},
+      {key:'due', label:'Pour le', type:'date'},
+      {key:'notes', label:'Notes', type:'textarea'},
+    ],
+    onSave: v => save('homework', {...h, ...v, done: h.done || false}),
+    onDelete: h.id ? () => remove('homework', h.id) : null });
+}
+
+function formTreatment(t = {}){
+  openForm({ title: t.id ? 'Modifier le traitement' : 'Nouveau traitement', values: {childId: defaultKid(), start: today(), end: addDays(today(), 4), times:'08:00, 20:00', ...t},
+    fields: [
+      {key:'childId', label:'Enfant', type:'child'},
+      {key:'name', label:'Médicament', req:true, ph:'Ex : Doliprane sirop'},
+      {key:'dose', label:'Dose', ph:'Ex : 1 dose-poids 15 kg'},
+      {key:'times', label:'Horaires (séparés par des virgules)', ph:'08:00, 14:00, 20:00'},
+      {key:'start', label:'Début', type:'date'},
+      {key:'end', label:'Fin', type:'date'},
+      {key:'notes', label:'Notes (prescrit par, motif…)', type:'textarea'},
+    ],
+    onSave: v => { v.times = timesOf(v).map(x => /^\d{1,2}$/.test(x) ? pad(x)+':00' : x.replace(/^(\d):/, '0$1:')).join(', '); save('treatments', {...t, ...v}); },
+    onDelete: t.id ? () => remove('treatments', t.id) : null });
+}
+
+function formHealth(kidId){
+  const h = data.health[kidId] || {};
+  openForm({ title: `Fiche santé – ${childById(kidId).short}`, values: h,
+    fields: [
+      {key:'allergies', label:'Allergies / intolérances'},
+      {key:'blood', label:'Groupe sanguin'},
+      {key:'doctor', label:'Pédiatre / médecin'},
+      {key:'doctorPhone', label:'Téléphone du médecin', type:'tel'},
+      {key:'notes', label:'Notes (vaccins, poids, taille…)', type:'textarea'},
+    ],
+    onSave: v => backend.set('health', kidId, {...h, ...v}) });
+}
+
+function formMoney(kidId, dir, m = null){
+  const isEdit = !!m;
+  openForm({ title: isEdit ? 'Modifier le mouvement' : dir === 'in' ? `Donner à ${childById(kidId).short}` : `Dépense de ${childById(kidId).short}`,
+    values: isEdit ? {...m, amount: Math.abs(m.amount)} : {date: today(), label: dir === 'in' ? 'Argent de poche' : ''},
+    fields: [
+      {key:'amount', label:'Montant (DH)', type:'number', step:'0.5', req:true},
+      {key:'label', label:'Libellé', ph: dir === 'in' ? 'Argent de poche, cadeau, récompense…' : 'Bonbons, jouet, livre…'},
+      {key:'date', label:'Date', type:'date'},
+    ],
+    onSave: v => { const sign = isEdit ? Math.sign(m.amount) || 1 : dir === 'in' ? 1 : -1; if (!(v.amount > 0)) { toast('Montant invalide'); return false; }
+      save('money', {...(m||{}), childId: kidId, amount: sign * v.amount, label: v.label, date: v.date || today(), by: m?.by || state.who, at: m?.at || Date.now()}); },
+    onDelete: isEdit ? () => remove('money', m.id) : null });
+}
+
+function formStars(kidId, s = null){
+  openForm({ title: s ? 'Modifier' : `Échanger des étoiles – ${childById(kidId).short} (${starsBalance(kidId)} ⭐)`, values: s || {date: today(), stars: 10},
+    fields: [
+      {key:'stars', label:"Nombre d'étoiles", type:'number', step:'1', req:true},
+      {key:'label', label:'Récompense', ph:"30 min d'écran, 10 DH, sortie au parc…"},
+      {key:'date', label:'Date', type:'date'},
+    ],
+    onSave: v => { if (!(v.stars > 0)) { toast('Nombre invalide'); return false; }
+      if (!s && v.stars > starsBalance(kidId)) { toast("Pas assez d'étoiles"); return false; }
+      save('stars', {...(s||{}), childId: kidId, stars: v.stars, label: v.label, date: v.date || today(), by: s?.by || state.who, at: s?.at || Date.now()}); },
+    onDelete: s ? () => remove('stars', s.id) : null });
+}
+
+function formContact(c = {}){
+  openForm({ title: c.id ? 'Modifier le contact' : 'Nouveau contact', values: {kind:'ami', childIds: state.child !== 'all' ? [state.child] : [], ...c},
+    fields: [
+      {key:'name', label:'Prénom et nom', req:true},
+      {key:'kind', label:'Lien', type:'select', options: Object.entries(KINDS)},
+      {key:'childIds', label:'Ami / cousin de', type:'children'},
+      {key:'birth', label:'Date de naissance', type:'date'},
+      {key:'parent', label:'Parents', ph:'Ex : Karim et Salma'},
+      {key:'phone', label:'Téléphone des parents', type:'tel'},
+      {key:'notes', label:'Notes (adresse, idées cadeaux…)', type:'textarea'},
+    ],
+    onSave: v => save('contacts', {...c, ...v}),
+    onDelete: c.id ? () => remove('contacts', c.id) : null });
+}
+
+function formEvent(ev = {}){
+  openForm({ title: ev.id ? "Modifier l'événement" : 'Nouvel événement', values: {date: today(), emoji:'📌', childIds: children().map(k => k.id), ...ev},
+    fields: [
+      {key:'title', label:'Titre', req:true, ph:'Voyage à Marrakech, réunion parents-profs…'},
+      {key:'emoji', label:'Type', type:'select', options:[['📌','📌 Autre'],['✈️','✈️ Voyage'],['🏖️','🏖️ Vacances'],['🏫','🏫 École / réunion'],['🩺','🩺 Rendez-vous médical'],['⚽','⚽ Activité / sport'],['🎉','🎉 Fête']]},
+      {key:'date', label:'Date', type:'date', req:true},
+      {key:'end', label:'Date de fin (facultatif)', type:'date'},
+      {key:'childIds', label:'Enfants concernés', type:'children'},
+      {key:'notes', label:'Notes / checklist', type:'textarea', ph:'Passeports, valises, réservation…'},
+    ],
+    onSave: v => { if (v.end && v.end < v.date) { toast('La date de fin est avant le début'); return false; } save('events', {...ev, ...v}); },
+    onDelete: ev.id ? () => remove('events', ev.id) : null });
+}
+
+function formRoutine(r = {}){
+  openForm({ title: r.id ? 'Modifier la tâche' : 'Nouvelle tâche récurrente', values: {cat:'maison', stars:1, days:[1,2,3,4,5,6,0], childIds: state.child !== 'all' ? [state.child] : [], active:'1', ...r, active: r.active === false ? '0' : '1'},
+    fields: [
+      {key:'title', label:'Tâche', req:true, ph:'Ex : Ranger sa chambre'},
+      {key:'cat', label:'Catégorie', type:'select', options: Object.entries(CATS)},
+      {key:'childIds', label:'Pour', type:'children'},
+      {key:'days', label:'Jours', type:'days'},
+      {key:'stars', label:'Étoiles gagnées', type:'select', options:[[1,'⭐ 1'],[2,'⭐⭐ 2'],[3,'⭐⭐⭐ 3']]},
+      {key:'active', label:'Statut', type:'select', options:[['1','Active'],['0','En pause']]},
+    ],
+    onSave: v => { if (!v.childIds.length || !v.days.length) { toast('Choisissez au moins un enfant et un jour'); return false; }
+      save('routines', {...r, ...v, stars: Number(v.stars), active: v.active === '1'}); },
+    onDelete: r.id ? () => remove('routines', r.id) : null });
+}
+
+function formKid(k = {}){
+  openForm({ title: k.id ? `Modifier ${k.short||k.name}` : 'Ajouter un enfant', values: {emoji:'🙂', color:'#E0E7FF', order: children().length + 1, ...k},
+    fields: [
+      {key:'name', label:'Prénom complet', req:true},
+      {key:'short', label:'Prénom court (affiché)'},
+      {key:'birth', label:'Date de naissance', type:'date', req:true},
+      {key:'classe', label:'Classe'},
+      {key:'emoji', label:'Emoji', ph:'🦁'},
+      {key:'color', label:'Couleur', type:'color'},
+    ],
+    onSave: v => { const kid = {...k, ...v, id: k.id || uid(), short: v.short || v.name.split(' ')[0]};
+      save('children', kid);
+      if (!k.id) { defaultRoutinesFor(kid).forEach(r => backend.set('routines', r.id, r)); toast('Enfant ajouté avec ses tâches de base'); } },
+    onDelete: k.id ? () => remove('children', k.id) : null });
+}
+
+/* ---------------------------- Actions ------------------------------- */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el || el.closest('.modal')) return;
+  const a = el.dataset.act, id = el.dataset.id, t = today();
+  switch (a){
+    case 'tab': state.tab = el.dataset.v; window.scrollTo(0,0); render(); break;
+    case 'child': state.child = el.dataset.v; lsSet('child', state.child); render(); break;
+    case 'seg-agenda': state.agendaSeg = el.dataset.v; render(); break;
+    case 'seg-school': state.schoolSeg = el.dataset.v; render(); break;
+    case 'toggle-routine': {
+      const r = data.routines[el.dataset.r], did = doneId(r.id, el.dataset.k, t);
+      if (data.done[did]) remove('done', did);
+      else { backend.set('done', did, {routineId:r.id, childId:el.dataset.k, date:t, stars:r.stars||1, by:state.who, at:Date.now()}); toast(`+${r.stars||1} ⭐ pour ${childById(el.dataset.k).short}`); }
+      break; }
+    case 'toggle-hw': { const h = data.homework[id]; save('homework', {...h, done: !h.done, doneBy: !h.done ? state.who : ''}); break; }
+    case 'toggle-dose': {
+      const did = doseId(id, t, el.dataset.time);
+      if (data.doses[did]) { confirmBox('Annuler cette prise ?', 'Oui, annuler').then(y => y && remove('doses', did)); }
+      else { backend.set('doses', did, {treatmentId:id, date:t, time:el.dataset.time, by:state.who, at:Date.now()}); toast('Prise enregistrée ✓'); }
+      break; }
+    case 'edit-hw': formHomework(data.homework[id]); break;
+    case 'edit-treat': formTreatment(data.treatments[id]); break;
+    case 'edit-health': formHealth(el.dataset.k); break;
+    case 'money': formMoney(el.dataset.k, el.dataset.v); break;
+    case 'edit-money': { const m = data.money[id]; formMoney(m.childId, m.amount >= 0 ? 'in' : 'out', m); break; }
+    case 'spend-stars': formStars(el.dataset.k); break;
+    case 'edit-stars': { const s = data.stars[id]; formStars(s.childId, s); break; }
+    case 'edit-contact': formContact(data.contacts[id]); break;
+    case 'edit-event': formEvent(data.events[id]); break;
+    case 'edit-routine': formRoutine(id ? data.routines[id] : {}); break;
+    case 'edit-kid': formKid(id ? data.children[id] : {}); break;
+    case 'fab':
+      if (state.tab === 'school') formHomework();
+      else if (state.tab === 'health') formTreatment();
+      else if (state.tab === 'agenda') state.agendaSeg === 'contacts' ? formContact() : formEvent();
+      break;
+    case 'export': {
+      const blob = new Blob([JSON.stringify({version:APP_VERSION, exported:new Date().toISOString(), data}, null, 2)], {type:'application/json'});
+      const aEl = document.createElement('a'); aEl.href = URL.createObjectURL(blob); aEl.download = `nos-enfants-${t}.json`; aEl.click(); break; }
+    case 'import': {
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/json';
+      inp.onchange = async () => { try { const j = JSON.parse(await inp.files[0].text()); const d = j.data || j;
+        if (!(await confirmBox('Importer ces données ? Les éléments ayant le même identifiant seront remplacés.', 'Importer'))) return;
+        for (const c of COLS) for (const [k, v] of Object.entries(d[c] || {})) await backend.set(c, k, v);
+        toast('Import terminé'); } catch(err){ toast('Fichier invalide'); } };
+      inp.click(); break; }
+    case 'logout': backend.logout(); break;
+  }
+});
+document.addEventListener('change', e => {
+  if (e.target.dataset.act === 'set-who'){ state.who = e.target.value; lsSet('who', state.who); render(); }
+});
+
+/* ------------------------------ Démarrage ----------------------------- */
+// Rafraîchit l'affichage au changement de jour (app restée ouverte)
+let lastDay = today();
+setInterval(() => { if (today() !== lastDay){ lastDay = today(); render(); } }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+
+(async () => {
+  backend = FIREBASE_CONFIG ? FirebaseBackend() : LocalBackend;
+  render();
+  try { await backend.start(); }
+  catch(err){ console.error(err); $('#app').innerHTML = `<div class="login"><h2>Connexion impossible</h2><p class="note">Vérifiez la connexion internet et la configuration Firebase.</p></div>`; }
+  if ('serviceWorker' in navigator && location.protocol === 'https:'){
+    try { await navigator.serviceWorker.register('sw.js'); } catch(e){}
+  }
+})();
+</script>
+</body>
+</html>
