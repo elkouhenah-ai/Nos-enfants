@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Nos enfants – Suivi quotidien</title>
+<title>El Kouhen Family</title>
 <meta name="theme-color" content="#4F46E5">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Nos enfants">
+<meta name="apple-mobile-web-app-title" content="El Kouhen Family">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
   :root{
@@ -35,7 +35,12 @@
   .card h2{font-size:16px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
   .card h3{font-size:13px;margin:12px 0 4px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
   .kid-head{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-  .avatar{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:22px;flex:none}
+  .avatar{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:22px;flex:none;overflow:hidden}
+  .avatar img,.chip img{width:100%;height:100%;object-fit:cover;display:block}
+  .chip img{width:22px;height:22px;border-radius:50%}
+  .photo-edit{display:flex;align-items:center;gap:12px}
+  .photo-edit .avatar{width:72px;height:72px;font-size:34px;border-radius:20px}
+  .credit{text-align:center;color:var(--muted);font-size:12.5px;margin:18px 0 6px}
   .kid-head .name{font-weight:700;font-size:16px}
   .kid-head .sub{color:var(--muted);font-size:12.5px}
   .stars{margin-left:auto;font-weight:700;color:var(--star);white-space:nowrap}
@@ -116,7 +121,9 @@ const FIREBASE_CONFIG = {
   appId: "1:522396291185:web:6886c9f243d2aeb1d90bd0"
 };
 const FAMILY_ID = 'famille';
-const APP_VERSION = '1.0';
+const APP_VERSION = '1.2';
+const APP_NAME = 'El Kouhen Family';
+const DEVELOPER = 'AEK';
 
 /* ---------------------------- Utilitaires --------------------------- */
 const $ = s => document.querySelector(s);
@@ -143,6 +150,22 @@ function confirmBox(msg, ok = 'Confirmer'){
     bg.querySelector('[data-y]').onclick = () => done(true);
     bg.querySelector('[data-n]').onclick = () => done(false);
     bg.addEventListener('click', e => { if (e.target === bg) done(false); });
+  });
+}
+const safePhoto = v => (typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v)) ? v : '';
+const avatar = k => `<div class="avatar" style="background:${esc(k.color||'#E0E7FF')}">${safePhoto(k.photo) ? `<img src="${safePhoto(k.photo)}" alt="">` : esc(k.emoji||'🙂')}</div>`;
+// Réduit la photo (carré 320 px, JPEG) pour la stocker légèrement dans Firebase
+function resizePhoto(file, size = 320){
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const c = document.createElement('canvas'); c.width = c.height = size;
+      const m = Math.min(img.width, img.height), sx = (img.width - m) / 2, sy = (img.height - m) / 2;
+      c.getContext('2d').drawImage(img, sx, sy, m, m, 0, 0, size, size);
+      URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.8));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(); };
+    img.src = url;
   });
 }
 function lsGet(k, d){ try { const v = localStorage.getItem(k); return v === null ? d : v; } catch(e){ return d; } }
@@ -311,13 +334,13 @@ function render(){
   app.innerHTML = `
     <header>
       <div class="top">
-        <div><h1>${{today:'Nos enfants',school:'École & devoirs',health:'Santé',money:'Argent de poche',agenda:'Agenda',settings:'Réglages'}[state.tab]}</h1>
+        <div><h1>${{today:APP_NAME,school:'École & devoirs',health:'Santé',money:'Argent de poche',agenda:'Agenda',settings:'Réglages'}[state.tab]}</h1>
         <div class="date">${fmtLong(today())}${state.who ? ' · ' + esc(state.who) : ''}</div></div>
         <button class="icon-btn" data-act="tab" data-v="settings" aria-label="Réglages">⚙️</button>
       </div>
       ${showChips ? `<div class="chips">
         <button class="chip ${state.child==='all'?'on':''}" data-act="child" data-v="all">👨‍👩‍👧‍👦 Tous</button>
-        ${children().map(k => `<button class="chip ${state.child===k.id?'on':''}" data-act="child" data-v="${k.id}">${k.emoji} ${esc(k.short||k.name)}</button>`).join('')}
+        ${children().map(k => `<button class="chip ${state.child===k.id?'on':''}" data-act="child" data-v="${k.id}">${safePhoto(k.photo) ? `<img src="${safePhoto(k.photo)}" alt="">` : esc(k.emoji||'🙂')} ${esc(k.short||k.name)}</button>`).join('')}
       </div>` : ''}
       ${backend.mode === 'demo' ? `<div class="demo">Mode démo : données enregistrées uniquement sur cet appareil.</div>` : ''}
     </header>
@@ -329,7 +352,7 @@ function render(){
 }
 
 function kidHead(k, right = ''){
-  return `<div class="kid-head"><div class="avatar" style="background:${k.color}">${k.emoji}</div>
+  return `<div class="kid-head">${avatar(k)}
     <div><div class="name">${esc(k.short||k.name)}</div><div class="sub">${[ageOf(k.birth) + ' ans', k.classe].filter(Boolean).map(esc).join(' · ')}</div></div>
     ${right}</div>`;
 }
@@ -493,14 +516,14 @@ function viewSettings(){
       <p class="note">${backend.mode === 'firebase' ? `Synchronisé avec Firebase${state.user ? ' · connecté : ' + esc(state.user.email) : ''}.` : 'Mode démo : rien n\'est synchronisé. Renseignez FIREBASE_CONFIG pour partager avec maman.'}</p>
       ${backend.mode === 'firebase' ? `<div class="btns"><button class="btn danger small" data-act="logout">Se déconnecter</button></div>` : ''}
     </div>
-    <p class="note" style="text-align:center">Nos enfants v${APP_VERSION} · Developed by Ahmed El Kouhen</p>`;
+    <p class="credit">${APP_NAME} · v${APP_VERSION}<br>Développée par <b>${DEVELOPER}</b></p>`;
 }
 
 function renderLogin(){
-  $('#app').innerHTML = `<div class="login"><img src="icon-192.png" alt=""><h1>Nos enfants</h1><p class="note">Connectez-vous avec le compte créé dans Firebase.</p>
+  $('#app').innerHTML = `<div class="login"><img src="icon-192.png" alt=""><h1>${APP_NAME}</h1><p class="note">Connectez-vous avec le compte créé dans Firebase.</p>
     <form id="loginForm"><div class="field"><input type="email" name="email" placeholder="E-mail" required autocomplete="username"></div>
     <div class="field"><input type="password" name="pw" placeholder="Mot de passe" required autocomplete="current-password"></div>
-    <button class="btn" style="width:100%">Se connecter</button><p class="note" id="loginErr"></p></form></div>`;
+    <button class="btn" style="width:100%">Se connecter</button><p class="note" id="loginErr"></p></form><p class="credit">Développée par <b>${DEVELOPER}</b></p></div>`;
   $('#loginForm').onsubmit = async e => {
     e.preventDefault(); const f = new FormData(e.target);
     try { await backend.login(f.get('email').trim(), f.get('pw')); }
@@ -520,6 +543,8 @@ function openForm({title, fields, values = {}, onSave, onDelete, saveLabel = 'En
       case 'child': return `<div class="field">${lab}<select name="${fd.key}">${kidsOpts.map(([o,l]) => `<option value="${o}" ${v===o?'selected':''}>${esc(l)}</option>`).join('')}</select></div>`;
       case 'children': return `<div class="field">${lab}<div class="opts">${kidsOpts.map(([o,l]) => `<label><input type="checkbox" name="${fd.key}" value="${o}" ${(v||[]).includes(o)?'checked':''}> ${esc(l)}</label>`).join('')}</div></div>`;
       case 'days': return `<div class="field">${lab}<div class="opts">${DAYS.map(([d,l]) => `<label><input type="checkbox" name="${fd.key}" value="${d}" ${(v||[]).includes(d)?'checked':''}> ${l}</label>`).join('')}</div></div>`;
+      case 'photo': return `<div class="field">${lab}<div class="photo-edit"><div class="avatar" data-prev style="background:${esc(values.color||'#E0E7FF')}">${safePhoto(v) ? `<img src="${safePhoto(v)}" alt="">` : esc(values.emoji||'🙂')}</div>
+        <div class="btns" style="margin:0"><label class="btn ghost small">📷 Choisir une photo<input type="file" accept="image/*" data-photo hidden></label>${'<button type="button" class="btn danger small" data-photo-del>Retirer</button>'}</div></div></div>`;
       case 'textarea': return `<div class="field">${lab}<textarea name="${fd.key}" placeholder="${esc(fd.ph||'')}">${esc(v)}</textarea></div>`;
       case 'number': return `<div class="field">${lab}<input type="text" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" name="${fd.key}" value="${esc(v)}" placeholder="${esc(fd.ph||'')}" ${fd.req?'required':''}></div>`;
       default: return `<div class="field">${lab}<input type="${fd.type||'text'}" name="${fd.key}" value="${esc(v)}" placeholder="${esc(fd.ph||'')}" ${fd.req?'required':''}></div>`;
@@ -529,6 +554,17 @@ function openForm({title, fields, values = {}, onSave, onDelete, saveLabel = 'En
     <div class="btns" style="margin-top:16px"><button class="btn" type="submit">${saveLabel}</button><button class="btn ghost" type="button" data-x="cancel">Annuler</button>
     ${onDelete ? `<button class="btn danger" type="button" data-x="del" style="margin-left:auto">Supprimer</button>` : ''}</div></form>`;
   document.body.appendChild(bg);
+  const photoFd = fields.find(fd => fd.type === 'photo');
+  let photoVal = photoFd ? (safePhoto(values[photoFd.key]) || '') : '';
+  if (photoFd){
+    const prev = bg.querySelector('[data-prev]');
+    const show = () => { prev.innerHTML = photoVal ? `<img src="${photoVal}" alt="">` : esc(values.emoji||'🙂'); };
+    bg.querySelector('[data-photo]').onchange = async e => {
+      const file = e.target.files[0]; if (!file) return;
+      try { photoVal = await resizePhoto(file); show(); } catch(err){ toast('Photo illisible'); }
+    };
+    bg.querySelector('[data-photo-del]').onclick = () => { photoVal = ''; show(); };
+  }
   const close = () => bg.remove();
   bg.addEventListener('click', e => { if (e.target === bg) close(); });
   bg.querySelector('[data-x=cancel]').onclick = close;
@@ -536,7 +572,8 @@ function openForm({title, fields, values = {}, onSave, onDelete, saveLabel = 'En
   bg.querySelector('form').onsubmit = e => {
     e.preventDefault(); const fdata = new FormData(e.target), out = {};
     fields.forEach(fd => {
-      if (fd.type === 'children') out[fd.key] = fdata.getAll(fd.key);
+      if (fd.type === 'photo') out[fd.key] = photoVal;
+      else if (fd.type === 'children') out[fd.key] = fdata.getAll(fd.key);
       else if (fd.type === 'days') out[fd.key] = fdata.getAll(fd.key).map(Number);
       else if (fd.type === 'number') out[fd.key] = fdata.get(fd.key) === '' ? '' : Number(String(fdata.get(fd.key)).replace(',', '.'));
       else out[fd.key] = (fdata.get(fd.key) ?? '').toString().trim();
@@ -675,7 +712,8 @@ function formKid(k = {}){
       {key:'short', label:'Prénom court (affiché)'},
       {key:'birth', label:'Date de naissance', type:'date', req:true},
       {key:'classe', label:'Classe'},
-      {key:'emoji', label:'Emoji', ph:'🦁'},
+      {key:'photo', label:'Photo', type:'photo'},
+      {key:'emoji', label:'Emoji (si pas de photo)', ph:'🦁'},
       {key:'color', label:'Couleur', type:'color'},
     ],
     onSave: v => { const kid = {...k, ...v, id: k.id || uid(), short: v.short || v.name.split(' ')[0]};
@@ -722,7 +760,7 @@ document.addEventListener('click', e => {
       break;
     case 'export': {
       const blob = new Blob([JSON.stringify({version:APP_VERSION, exported:new Date().toISOString(), data}, null, 2)], {type:'application/json'});
-      const aEl = document.createElement('a'); aEl.href = URL.createObjectURL(blob); aEl.download = `nos-enfants-${t}.json`; aEl.click(); break; }
+      const aEl = document.createElement('a'); aEl.href = URL.createObjectURL(blob); aEl.download = `el-kouhen-family-${t}.json`; aEl.click(); break; }
     case 'import': {
       const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/json';
       inp.onchange = async () => { try { const j = JSON.parse(await inp.files[0].text()); const d = j.data || j;

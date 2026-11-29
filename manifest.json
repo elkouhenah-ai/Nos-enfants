@@ -1,6 +1,6 @@
 {
-  "name": "Suivi des enfants – Famille El Kouhen",
-  "short_name": "Nos enfants",
+  "name": "El Kouhen Family",
+  "short_name": "El Kouhen",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
