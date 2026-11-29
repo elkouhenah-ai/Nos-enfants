@@ -1,5 +1,5 @@
 // Service worker : garde l'app disponible hors connexion (les données sont gérées par Firebase).
-const CACHE = 'elkouhen-family-v2';
+const CACHE = 'dar-el-kouhen-v3';
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-180.png'];
 
 self.addEventListener('install', e => {
