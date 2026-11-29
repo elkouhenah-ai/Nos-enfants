@@ -40,6 +40,9 @@
   .chip img{width:22px;height:22px;border-radius:50%}
   .photo-edit{display:flex;align-items:center;gap:12px}
   .photo-edit .avatar{width:72px;height:72px;font-size:34px;border-radius:20px}
+  .courses{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px}
+  .courses button{border:0;background:none;padding:2px 0;font-size:13px;color:var(--muted)}
+  .courses button b{color:var(--ink);font-weight:600}
   .credit{text-align:center;color:var(--muted);font-size:12.5px;margin:18px 0 6px}
   .kid-head .name{font-weight:700;font-size:16px}
   .kid-head .sub{color:var(--muted);font-size:12.5px}
@@ -121,7 +124,7 @@ const FIREBASE_CONFIG = {
   appId: "1:522396291185:web:6886c9f243d2aeb1d90bd0"
 };
 const FAMILY_ID = 'famille';
-const APP_VERSION = '1.4';
+const APP_VERSION = '1.5';
 const APP_NAME = 'Dar El Kouhen';
 const DEVELOPER = 'AEK';
 
@@ -373,7 +376,7 @@ function viewToday(){
     html += `<div class="card">${kidHead(k, `<div class="stars">⭐ ${starsBalance(k.id)}</div>`)}
       <div class="bar"><i style="width:${pct}%"></i></div>
       <div class="note">${doneCount}/${rs.length} tâches · +${starsToday} ⭐ aujourd'hui${pct === 100 && rs.length ? ' · 🎉 Bravo !' : ''}</div>
-      ${(() => { const sl = slotsFor(k.id, parse(t).getDay()); return sl.length ? `<h3>Planning du jour</h3><div class="opts">${sl.map(slotChip).join('')}</div>` : ''; })()}
+      ${(() => { const sl = slotsFor(k.id, parse(t).getDay()); return sl.length || coursesFor(k.id, parse(t).getDay()).length ? `<h3>Planning du jour</h3><div class="opts">${sl.map(slotChip).join('')}</div>${courseLine(k.id, parse(t).getDay())}` : ''; })()}
       ${rs.length ? `<h3>Tâches du jour</h3>` + rs.map(r => {
         const d = data.done[doneId(r.id, k.id, t)];
         return `<div class="row ${d?'done':''}"><button class="check ${d?'on':''}" data-act="toggle-routine" data-r="${r.id}" data-k="${k.id}">${d?'✓':''}</button>
@@ -424,7 +427,9 @@ function viewSchool(){
 /* ---- Planning (école + activités) ---- */
 const DAY_NAMES = {1:'Lundi',2:'Mardi',3:'Mercredi',4:'Jeudi',5:'Vendredi',6:'Samedi',0:'Dimanche'};
 const ACT_TYPES = [['⚽','⚽ Football'],['🏊','🏊 Natation'],['🥋','🥋 Arts martiaux'],['🎾','🎾 Tennis'],['🎨','🎨 Arts / dessin'],['🎵','🎵 Musique'],['📖','📖 Soutien scolaire'],['🕌','🕌 Coran / arabe'],['✨','✨ Autre']];
-const slotsFor = (kid, dow) => list('schedule').filter(x => x.childId === kid && (x.days||[]).includes(dow)).sort((a,b) => (a.start||'').localeCompare(b.start||''));
+const slotsFor = (kid, dow, kinds = ['ecole','activite']) => list('schedule').filter(x => x.childId === kid && kinds.includes(x.kind) && (x.days||[]).includes(dow)).sort((a,b) => (a.start||'').localeCompare(b.start||''));
+const coursesFor = (kid, dow) => slotsFor(kid, dow, ['cours']);
+const courseLine = (kid, dow) => { const cs = coursesFor(kid, dow); return cs.length ? `<div class="courses">${cs.map(c => `<button data-act="edit-course" data-id="${c.id}"><b>${esc(c.start)}</b> ${esc(c.subject)}</button>`).join('')}</div>` : ''; };
 const slotChip = x => `<button class="pill" data-act="${x.kind==='ecole'?'school-hours':'edit-activity'}" data-id="${x.id}" data-k="${x.childId}" style="font-weight:500">${x.kind==='ecole' ? '🏫' : esc(x.emoji||'✨')} ${esc(x.kind==='ecole' ? 'École' : x.title)} <b>${esc(x.start||'')}–${esc(x.end||'')}</b></button>`;
 
 function viewPlanning(){
@@ -433,10 +438,10 @@ function viewPlanning(){
     const has = list('schedule').some(x => x.childId === k.id);
     const rows = order.map(d => { const sl = slotsFor(k.id, d); if (!sl.length && (d === 0 || d === 6)) return '';
       return `<div class="row" style="align-items:flex-start"><div style="width:84px;font-weight:600;padding-top:4px">${DAY_NAMES[d]}</div>
-        <div class="opts" style="flex:1">${sl.length ? sl.map(slotChip).join('') : '<span class="empty" style="padding:4px 0">—</span>'}</div></div>`; }).join('');
+        <div style="flex:1;min-width:0"><div class="opts">${sl.length ? sl.map(slotChip).join('') : '<span class="empty" style="padding:4px 0">—</span>'}</div>${courseLine(k.id, d)}</div></div>`; }).join('');
     return `<div class="card">${kidHead(k)}
       ${has ? rows : `<div class="empty">Aucun horaire. Ajoutez les horaires d'école puis les activités.</div>`}
-      <div class="btns"><button class="btn ghost small" data-act="school-hours" data-k="${k.id}">🏫 Horaires d'école</button><button class="btn ghost small" data-act="new-activity" data-k="${k.id}">+ Activité</button></div></div>`;
+      <div class="btns"><button class="btn ghost small" data-act="school-hours" data-k="${k.id}">🏫 Horaires d'école</button><button class="btn ghost small" data-act="new-activity" data-k="${k.id}">+ Activité</button><button class="btn ghost small" data-act="new-course" data-k="${k.id}">+ Cours</button></div></div>`;
   }).join('') + `<p class="note">Touchez un créneau pour le modifier. Pour une activité à des horaires différents selon le jour (ex. foot mercredi après-midi et samedi matin), créez une activité par créneau.</p>`;
 }
 
@@ -473,6 +478,22 @@ function formActivity(a = {}, kidId){
       if (v.end <= v.start) { toast("L'heure de fin doit être après le début"); return false; }
       save('schedule', {...a, ...v, kind:'activite'}); },
     onDelete: a.id ? () => remove('schedule', a.id) : null });
+}
+
+function formCourse(c = {}, kidId){
+  openForm({ title: c.id ? 'Modifier le cours' : 'Nouveau cours', values: {childId: kidId || defaultKid(), days:[], ...c},
+    fields: [
+      {key:'childId', label:'Enfant', type:'child'},
+      {key:'subject', label:'Matière', req:true, ph:'Français, Maths, Arabe, Anglais, Sport…'},
+      {key:'days', label:'Jour(s)', type:'days'},
+      {key:'start', label:'Début', type:'time', req:true},
+      {key:'end', label:'Fin', type:'time', req:true},
+      {key:'teacher', label:'Enseignant(e)'},
+    ],
+    onSave: v => { if (!v.days.length) { toast('Choisissez au moins un jour'); return false; }
+      if (v.end <= v.start) { toast("L'heure de fin doit être après le début"); return false; }
+      save('schedule', {...c, ...v, kind:'cours'}); },
+    onDelete: c.id ? () => remove('schedule', c.id) : null });
 }
 
 /* ---- Santé ---- */
@@ -802,6 +823,8 @@ document.addEventListener('click', e => {
     case 'school-hours': formSchoolHours(el.dataset.k); break;
     case 'new-activity': formActivity({}, el.dataset.k); break;
     case 'edit-activity': formActivity(data.schedule[id]); break;
+    case 'new-course': formCourse({}, el.dataset.k); break;
+    case 'edit-course': formCourse(data.schedule[id]); break;
     case 'edit-treat': formTreatment(data.treatments[id]); break;
     case 'edit-health': formHealth(el.dataset.k); break;
     case 'money': formMoney(el.dataset.k, el.dataset.v); break;
@@ -821,11 +844,23 @@ document.addEventListener('click', e => {
       const blob = new Blob([JSON.stringify({version:APP_VERSION, exported:new Date().toISOString(), data}, null, 2)], {type:'application/json'});
       const aEl = document.createElement('a'); aEl.href = URL.createObjectURL(blob); aEl.download = `dar-el-kouhen-${t}.json`; aEl.click(); break; }
     case 'import': {
-      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/json';
+      const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
       inp.onchange = async () => { try { const j = JSON.parse(await inp.files[0].text()); const d = j.data || j;
         if (!(await confirmBox('Importer ces données ? Les éléments ayant le même identifiant seront remplacés.', 'Importer'))) return;
-        for (const c of COLS) for (const [k, v] of Object.entries(d[c] || {})) await backend.set(c, k, v);
-        toast('Import terminé'); } catch(err){ toast('Fichier invalide'); } };
+        const norm = x => String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+        const findKid = n => children().find(k => norm(k.short) === norm(n) || norm(k.name) === norm(n) || norm(k.name).split(/\s+/).includes(norm(n)));
+        const cleared = new Set(); let skipped = 0, n = 0;
+        for (const c of COLS) for (const [key, raw] of Object.entries(d[c] || {})) {
+          const v = {...raw};
+          if (!v.childId && v.childName){ const kid = findKid(v.childName); if (!kid){ skipped++; continue; } v.childId = kid.id; delete v.childName; }
+          // un nouvel emploi du temps remplace l'ancien (même enfant, même type)
+          if (c === 'schedule' && ['ecole','cours'].includes(v.kind) && !cleared.has(v.childId + v.kind)){
+            cleared.add(v.childId + v.kind);
+            for (const x of list('schedule').filter(x => x.childId === v.childId && x.kind === v.kind)) await backend.del('schedule', x.id);
+          }
+          await backend.set(c, key, v); n++;
+        }
+        toast(skipped ? `Import : ${n} éléments, ${skipped} ignorés (enfant introuvable)` : `Import terminé (${n} éléments)`); } catch(err){ toast('Fichier invalide'); } };
       inp.click(); break; }
     case 'logout': backend.logout(); break;
   }
