@@ -121,7 +121,7 @@ const FIREBASE_CONFIG = {
   appId: "1:522396291185:web:6886c9f243d2aeb1d90bd0"
 };
 const FAMILY_ID = 'famille';
-const APP_VERSION = '1.3';
+const APP_VERSION = '1.4';
 const APP_NAME = 'Dar El Kouhen';
 const DEVELOPER = 'AEK';
 
@@ -198,7 +198,7 @@ const PUBLIC_HOLIDAYS = [
 ];
 
 /* ---------------------------- Données ------------------------------ */
-const COLS = ['children','routines','done','homework','treatments','doses','health','money','stars','contacts','events'];
+const COLS = ['children','routines','done','homework','treatments','doses','health','money','stars','contacts','events','schedule'];
 const data = {}; COLS.forEach(c => data[c] = {});
 const list = c => Object.values(data[c]);
 const children = () => list('children').sort((a,b) => (a.order ?? 9) - (b.order ?? 9));
@@ -373,6 +373,7 @@ function viewToday(){
     html += `<div class="card">${kidHead(k, `<div class="stars">⭐ ${starsBalance(k.id)}</div>`)}
       <div class="bar"><i style="width:${pct}%"></i></div>
       <div class="note">${doneCount}/${rs.length} tâches · +${starsToday} ⭐ aujourd'hui${pct === 100 && rs.length ? ' · 🎉 Bravo !' : ''}</div>
+      ${(() => { const sl = slotsFor(k.id, parse(t).getDay()); return sl.length ? `<h3>Planning du jour</h3><div class="opts">${sl.map(slotChip).join('')}</div>` : ''; })()}
       ${rs.length ? `<h3>Tâches du jour</h3>` + rs.map(r => {
         const d = data.done[doneId(r.id, k.id, t)];
         return `<div class="row ${d?'done':''}"><button class="check ${d?'on':''}" data-act="toggle-routine" data-r="${r.id}" data-k="${k.id}">${d?'✓':''}</button>
@@ -407,7 +408,8 @@ function viewSchool(){
   const late = todo.filter(h => h.due && h.due < t), next = todo.filter(h => !h.due || h.due >= t);
   const done = all.filter(h => h.done).sort((a,b) => (b.due||'').localeCompare(a.due||'')).slice(0, 20);
   const ctrl = next.filter(h => h.type === 'controle');
-  let html = `<div class="seg"><button class="${state.schoolSeg==='afaire'?'on':''}" data-act="seg-school" data-v="afaire">À faire (${todo.length})</button><button class="${state.schoolSeg==='fait'?'on':''}" data-act="seg-school" data-v="fait">Terminés</button></div>`;
+  let html = `<div class="seg"><button class="${state.schoolSeg==='afaire'?'on':''}" data-act="seg-school" data-v="afaire">Devoirs (${todo.length})</button><button class="${state.schoolSeg==='planning'?'on':''}" data-act="seg-school" data-v="planning">Planning</button><button class="${state.schoolSeg==='fait'?'on':''}" data-act="seg-school" data-v="fait">Terminés</button></div>`;
+  if (state.schoolSeg === 'planning') return html + viewPlanning();
   if (state.schoolSeg === 'afaire'){
     if (late.length) html += `<div class="card"><h2>⚠️ En retard</h2>${late.map(hwRow).join('')}</div>`;
     if (ctrl.length) html += `<div class="card"><h2>📝 Contrôles à venir</h2>${ctrl.map(hwRow).join('')}</div>`;
@@ -417,6 +419,60 @@ function viewSchool(){
   }
   html += `<p class="note">Appuyez sur + pour ajouter un devoir, un contrôle ou un projet.</p>`;
   return html;
+}
+
+/* ---- Planning (école + activités) ---- */
+const DAY_NAMES = {1:'Lundi',2:'Mardi',3:'Mercredi',4:'Jeudi',5:'Vendredi',6:'Samedi',0:'Dimanche'};
+const ACT_TYPES = [['⚽','⚽ Football'],['🏊','🏊 Natation'],['🥋','🥋 Arts martiaux'],['🎾','🎾 Tennis'],['🎨','🎨 Arts / dessin'],['🎵','🎵 Musique'],['📖','📖 Soutien scolaire'],['🕌','🕌 Coran / arabe'],['✨','✨ Autre']];
+const slotsFor = (kid, dow) => list('schedule').filter(x => x.childId === kid && (x.days||[]).includes(dow)).sort((a,b) => (a.start||'').localeCompare(b.start||''));
+const slotChip = x => `<button class="pill" data-act="${x.kind==='ecole'?'school-hours':'edit-activity'}" data-id="${x.id}" data-k="${x.childId}" style="font-weight:500">${x.kind==='ecole' ? '🏫' : esc(x.emoji||'✨')} ${esc(x.kind==='ecole' ? 'École' : x.title)} <b>${esc(x.start||'')}–${esc(x.end||'')}</b></button>`;
+
+function viewPlanning(){
+  const order = [1,2,3,4,5,6,0];
+  return visibleKids().map(k => {
+    const has = list('schedule').some(x => x.childId === k.id);
+    const rows = order.map(d => { const sl = slotsFor(k.id, d); if (!sl.length && (d === 0 || d === 6)) return '';
+      return `<div class="row" style="align-items:flex-start"><div style="width:84px;font-weight:600;padding-top:4px">${DAY_NAMES[d]}</div>
+        <div class="opts" style="flex:1">${sl.length ? sl.map(slotChip).join('') : '<span class="empty" style="padding:4px 0">—</span>'}</div></div>`; }).join('');
+    return `<div class="card">${kidHead(k)}
+      ${has ? rows : `<div class="empty">Aucun horaire. Ajoutez les horaires d'école puis les activités.</div>`}
+      <div class="btns"><button class="btn ghost small" data-act="school-hours" data-k="${k.id}">🏫 Horaires d'école</button><button class="btn ghost small" data-act="new-activity" data-k="${k.id}">+ Activité</button></div></div>`;
+  }).join('') + `<p class="note">Touchez un créneau pour le modifier. Pour une activité à des horaires différents selon le jour (ex. foot mercredi après-midi et samedi matin), créez une activité par créneau.</p>`;
+}
+
+function formSchoolHours(kidId){
+  const kid = childById(kidId), cur = {};
+  list('schedule').filter(x => x.childId === kidId && x.kind === 'ecole').forEach(x => (x.days||[]).forEach(d => cur[d] = x));
+  const fields = [], values = {};
+  [1,2,3,4,5].forEach(d => {
+    fields.push({key:`s${d}`, label:`${DAY_NAMES[d]} – entrée`, type:'time'}, {key:`e${d}`, label:`${DAY_NAMES[d]} – sortie`, type:'time'});
+    values[`s${d}`] = cur[d]?.start || ''; values[`e${d}`] = cur[d]?.end || '';
+  });
+  openForm({ title: `Horaires d'école – ${kid.short||kid.name}`, values, fields,
+    onSave: v => {
+      for (const d of [1,2,3,4,5]) if ((v[`s${d}`] && !v[`e${d}`]) || (!v[`s${d}`] && v[`e${d}`]) || (v[`s${d}`] && v[`e${d}`] <= v[`s${d}`])) { toast(`${DAY_NAMES[d]} : horaires incomplets ou incohérents`); return false; }
+      list('schedule').filter(x => x.childId === kidId && x.kind === 'ecole').forEach(x => remove('schedule', x.id));
+      [1,2,3,4,5].forEach(d => { if (v[`s${d}`]) backend.set('schedule', `${kidId}-ecole-${d}`, {childId:kidId, kind:'ecole', days:[d], start:v[`s${d}`], end:v[`e${d}`]}); });
+      toast("Horaires d'école enregistrés");
+    }});
+}
+
+function formActivity(a = {}, kidId){
+  openForm({ title: a.id ? "Modifier l'activité" : 'Nouvelle activité', values: {childId: kidId || defaultKid(), emoji:'⚽', title:'', days:[], ...a},
+    fields: [
+      {key:'childId', label:'Enfant', type:'child'},
+      {key:'emoji', label:'Type', type:'select', options: ACT_TYPES},
+      {key:'title', label:'Nom', ph:'Ex : Football', req:true},
+      {key:'days', label:'Jour(s)', type:'days'},
+      {key:'start', label:'Début', type:'time', req:true},
+      {key:'end', label:'Fin', type:'time', req:true},
+      {key:'place', label:'Lieu', ph:'Club, terrain…'},
+      {key:'notes', label:'Notes (affaires à prendre, coach…)', type:'textarea'},
+    ],
+    onSave: v => { if (!v.days.length) { toast('Choisissez au moins un jour'); return false; }
+      if (v.end <= v.start) { toast("L'heure de fin doit être après le début"); return false; }
+      save('schedule', {...a, ...v, kind:'activite'}); },
+    onDelete: a.id ? () => remove('schedule', a.id) : null });
 }
 
 /* ---- Santé ---- */
@@ -743,6 +799,9 @@ document.addEventListener('click', e => {
       else { backend.set('doses', did, {treatmentId:id, date:t, time:el.dataset.time, by:state.who, at:Date.now()}); toast('Prise enregistrée ✓'); }
       break; }
     case 'edit-hw': formHomework(data.homework[id]); break;
+    case 'school-hours': formSchoolHours(el.dataset.k); break;
+    case 'new-activity': formActivity({}, el.dataset.k); break;
+    case 'edit-activity': formActivity(data.schedule[id]); break;
     case 'edit-treat': formTreatment(data.treatments[id]); break;
     case 'edit-health': formHealth(el.dataset.k); break;
     case 'money': formMoney(el.dataset.k, el.dataset.v); break;
@@ -754,7 +813,7 @@ document.addEventListener('click', e => {
     case 'edit-routine': formRoutine(id ? data.routines[id] : {}); break;
     case 'edit-kid': formKid(id ? data.children[id] : {}); break;
     case 'fab':
-      if (state.tab === 'school') formHomework();
+      if (state.tab === 'school') state.schoolSeg === 'planning' ? formActivity() : formHomework();
       else if (state.tab === 'health') formTreatment();
       else if (state.tab === 'agenda') state.agendaSeg === 'contacts' ? formContact() : formEvent();
       break;
