@@ -43,6 +43,16 @@
   .courses{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px}
   .courses button{border:0;background:none;padding:2px 0;font-size:13px;color:var(--muted)}
   .courses button b{color:var(--ink);font-weight:600}
+  .daynav{display:flex;align-items:center;gap:8px;margin:6px 0 2px}
+  .daynav .icon-btn{font-size:24px;line-height:1}
+  .daynav .icon-btn:disabled{opacity:.3}
+  .linkbtn{border:0;background:none;color:var(--brand);font-size:13px;padding:2px 0}
+  .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:6px 0 4px}
+  .wd{border:0;background:var(--card);border-radius:12px;padding:6px 0 7px;display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:0 1px 2px rgba(20,20,60,.05)}
+  .wd small{font-size:11px;color:var(--muted)} .wd b{font-size:15px}
+  .wd i{width:8px;height:8px;border-radius:50%}
+  .wd.on{background:var(--brand);color:#fff} .wd.on small{color:#e0e7ff}
+  .wd.fut b{color:var(--muted)}
   .credit{text-align:center;color:var(--muted);font-size:12.5px;margin:18px 0 6px}
   .kid-head .name{font-weight:700;font-size:16px}
   .kid-head .sub{color:var(--muted);font-size:12.5px}
@@ -126,7 +136,7 @@ const FIREBASE_CONFIG = {
 const FAMILY_ID = 'famille';
 // Clé publique « Web Push » (Console Firebase > Paramètres > Cloud Messaging > Certificats Web Push)
 const VAPID_KEY = 'BMhHD_UaY-1Op5OSqAN2yoT8ubMpqUO6FRhfmQ8huUK_4fxIyordeNqfU0oMt7Ikv_fldgCF3r5NkTcV9E7C7lg';
-const APP_VERSION = '2.0.1';
+const APP_VERSION = '2.1';
 const APP_NAME = 'Dar El Kouhen';
 const DEVELOPER = 'AEK';
 
@@ -316,7 +326,7 @@ const remove = (c, id) => backend.del(c, id);
 /* ------------------------------ État -------------------------------- */
 const state = {
   tab: 'today', child: lsGet('child', 'all'), ready: false, user: null,
-  agendaSeg: 'avenir', schoolSeg: 'afaire',
+  agendaSeg: 'avenir', schoolSeg: 'afaire', viewDate: '',
   who: lsGet('who', ''),
 };
 let renderQueued = false;
@@ -391,28 +401,50 @@ function kidHead(k, right = ''){
 }
 
 /* ---- Aujourd'hui ---- */
+const curDate = () => state.viewDate || today();
+function dayStats(date){
+  let tot = 0, ok = 0;
+  visibleKids().forEach(k => routinesFor(k.id, date).forEach(r => { tot++; if (data.done[doneId(r.id, k.id, date)]) ok++; }));
+  return {tot, ok, pct: tot ? ok / tot : 0};
+}
+function dayNav(t){
+  const td = today(), isToday = t === td;
+  const d = parse(t), monday = addDays(t, -((d.getDay() + 6) % 7));
+  const cells = [0,1,2,3,4,5,6].map(i => {
+    const day = addDays(monday, i), st = dayStats(day), fut = day > td;
+    const col = fut || !st.tot ? 'var(--line)' : st.pct === 1 ? 'var(--ok)' : st.pct >= .5 ? 'var(--star)' : st.pct > 0 ? '#F97316' : 'var(--bad)';
+    return `<button class="wd ${day===t?'on':''} ${fut?'fut':''}" data-act="day-go" data-v="${day}"><small>${'LMMJVSD'[i]}</small><b>${parse(day).getDate()}</b><i style="background:${col}"></i></button>`;
+  }).join('');
+  return `<div class="daynav"><button class="icon-btn" data-act="day" data-v="-7" aria-label="Semaine précédente">‹</button>
+    <div style="text-align:center;flex:1"><b style="text-transform:capitalize">${isToday ? "Aujourd'hui" : fmtLong(t)}</b>
+    ${isToday ? '' : `<br><button class="linkbtn" data-act="day-go" data-v="${td}">↩ Revenir à aujourd'hui</button>`}</div>
+    <button class="icon-btn" data-act="day" data-v="7" aria-label="Semaine suivante" ${addDays(monday, 7) > addDays(td, 7) ? 'disabled' : ''}>›</button></div>
+    <div class="week">${cells}</div>`;
+}
 function viewToday(){
-  const t = today();
+  const t = curDate(), isToday = t === today(), future = t > today();
   if (!children().length) return `<div class="card"><h2>👋 Bienvenue</h2><p>Commencez par ajouter vos enfants : prénom, date de naissance et classe. Des tâches adaptées à leur âge seront créées automatiquement (modifiables dans les Réglages).</p><div class="btns"><button class="btn" data-act="edit-kid">+ Ajouter un enfant</button></div></div>`;
-  const up = upcoming(30).slice(0, 8);
-  let html = up.length ? `<div class="banner">${up.map(u => `<div class="up"><div class="e">${u.e}</div><b>${esc(u.title)}</b><small>${relDays(diffDays(t,u.date))} · ${esc(u.sub)}</small></div>`).join('')}</div>` : '';
+  const up = isToday ? upcoming(30).slice(0, 8) : [];
+  let html = dayNav(t) + (up.length ? `<div class="banner">${up.map(u => `<div class="up"><div class="e">${u.e}</div><b>${esc(u.title)}</b><small>${relDays(diffDays(t,u.date))} · ${esc(u.sub)}</small></div>`).join('')}</div>` : '');
   visibleKids().forEach(k => {
     const rs = routinesFor(k.id, t);
     const doneCount = rs.filter(r => data.done[doneId(r.id, k.id, t)]).length;
     const starsToday = list('done').filter(d => d.childId === k.id && d.date === t).reduce((s,d) => s + (+d.stars||0), 0);
-    const hw = list('homework').filter(h => h.childId === k.id && !h.done && h.due && h.due <= addDays(t, 1)).sort((a,b) => a.due.localeCompare(b.due));
-    const meds = activeTreatments(k.id);
+    const hw = isToday ? list('homework').filter(h => h.childId === k.id && !h.done && h.due && h.due <= addDays(t, 1)).sort((a,b) => a.due.localeCompare(b.due))
+                       : list('homework').filter(h => h.childId === k.id && h.due === t);
+    const meds = activeTreatments(k.id, t);
     const pct = rs.length ? Math.round(doneCount / rs.length * 100) : 0;
     html += `<div class="card">${kidHead(k, `<div class="stars">⭐ ${starsBalance(k.id)}</div>`)}
       <div class="bar"><i style="width:${pct}%"></i></div>
-      <div class="note">${doneCount}/${rs.length} tâches · +${starsToday} ⭐ aujourd'hui${pct === 100 && rs.length ? ' · 🎉 Bravo !' : ''}</div>
-      ${(() => { const sl = slotsFor(k.id, parse(t).getDay()); return sl.length || coursesFor(k.id, parse(t).getDay()).length ? `<h3>Planning du jour</h3><div class="opts">${sl.map(slotChip).join('')}</div>${courseLine(k.id, parse(t).getDay())}` : ''; })()}
-      ${rs.length ? `<h3>Tâches du jour</h3>` + rs.map(r => {
+      <div class="note">${doneCount}/${rs.length} tâches · +${starsToday} ⭐ ${isToday ? "aujourd'hui" : 'ce jour-là'}${pct === 100 && rs.length ? ' · 🎉 Bravo !' : ''}</div>
+      ${(() => { const sl = slotsFor(k.id, parse(t).getDay()); return sl.length || coursesFor(k.id, parse(t).getDay()).length ? `<h3>Planning ${isToday ? 'du jour' : ''}</h3><div class="opts">${sl.map(slotChip).join('')}</div>${courseLine(k.id, parse(t).getDay())}` : ''; })()}
+      ${rs.length ? `<h3>Tâches${isToday ? ' du jour' : ''}</h3>` + rs.map(r => {
         const d = data.done[doneId(r.id, k.id, t)];
-        return `<div class="row ${d?'done':''}"><button class="check ${d?'on':''}" data-act="toggle-routine" data-r="${r.id}" data-k="${k.id}">${d?'✓':''}</button>
-          <div class="t"><b>${esc(r.title)}</b><small>${CATS[r.cat]||''} · ${'⭐'.repeat(r.stars||1)}${d ? ` · validé par ${esc(d.by||'?')}` : ''}</small></div></div>`;
-      }).join('') : `<div class="empty">Aucune tâche prévue aujourd'hui.</div>`}
-      ${hw.length ? `<h3>Devoirs à rendre</h3>` + hw.map(h => hwRow(h)).join('') : ''}
+        const when = d?.at ? new Date(d.at).toLocaleString('fr-FR', {weekday: isToday ? undefined : 'short', hour:'2-digit', minute:'2-digit'}) : '';
+        return `<div class="row ${d?'done':''}"><button class="check ${d?'on':''}" data-act="toggle-routine" data-r="${r.id}" data-k="${k.id}" data-d="${t}" ${future?'disabled style="opacity:.4"':''}>${d?'✓':''}</button>
+          <div class="t"><b>${esc(r.title)}</b><small>${CATS[r.cat]||''} · ${'⭐'.repeat(r.stars||1)}${d ? ` · validé par ${esc(d.by||'?')}${when ? ' à ' + when : ''}` : (!isToday && !future ? ' · <span style="color:var(--bad)">non fait</span>' : '')}</small></div></div>`;
+      }).join('') : `<div class="empty">Aucune tâche prévue ce jour.</div>`}
+      ${hw.length ? `<h3>${isToday ? 'Devoirs à rendre' : 'Devoirs pour ce jour'}</h3>` + hw.map(h => hwRow(h)).join('') : ''}
       ${meds.length ? `<h3>Médicaments</h3>` + meds.map(m => medRow(m, t)).join('') : ''}
     </div>`;
   });
@@ -430,7 +462,7 @@ function hwRow(h){
 function medRow(m, date){
   const times = timesOf(m);
   return `<div class="row" style="flex-wrap:wrap"><div class="t" style="flex-basis:100%" data-act="edit-treat" data-id="${m.id}"><b>💊 ${esc(m.name)}</b><small>${[m.dose, m.end ? `jusqu'au ${fmtDate(m.end)}` : ''].filter(Boolean).map(esc).join(' · ')}</small></div>
-    <div class="opts">${times.map(tm => { const d = data.doses[doseId(m.id, date, tm)]; return `<button class="pill ${d?'on':''}" data-act="toggle-dose" data-id="${m.id}" data-time="${tm}" title="${d ? 'Donné par ' + esc(d.by||'') : ''}">${tm}${d?' ✓':''}</button>`; }).join('')}</div></div>`;
+    <div class="opts">${times.map(tm => { const d = data.doses[doseId(m.id, date, tm)]; return `<button class="pill ${d?'on':''}" data-act="toggle-dose" data-id="${m.id}" data-d="${date}" data-time="${tm}" title="${d ? 'Donné par ' + esc(d.by||'') : ''}">${tm}${d?' ✓':''}</button>`; }).join('')}</div></div>`;
 }
 
 /* ---- École ---- */
@@ -851,20 +883,24 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el || el.closest('.modal')) return;
   const a = el.dataset.act, id = el.dataset.id, t = today();
   switch (a){
-    case 'tab': state.tab = el.dataset.v; window.scrollTo(0,0); render(); break;
+    case 'tab': state.tab = el.dataset.v; if (state.tab === 'today') state.viewDate = ''; window.scrollTo(0,0); render(); break;
+    case 'day': { const nd = addDays(curDate(), +el.dataset.v); state.viewDate = nd > addDays(t, 7) ? addDays(t, 7) : nd === t ? '' : nd; render(); break; }
+    case 'day-go': state.viewDate = el.dataset.v === t ? '' : el.dataset.v; render(); break;
     case 'child': state.child = el.dataset.v; lsSet('child', state.child); render(); break;
     case 'seg-agenda': state.agendaSeg = el.dataset.v; render(); break;
     case 'seg-school': state.schoolSeg = el.dataset.v; render(); break;
     case 'toggle-routine': {
-      const r = data.routines[el.dataset.r], did = doneId(r.id, el.dataset.k, t);
+      const day = el.dataset.d || t; if (day > t) { toast('Impossible de valider un jour futur'); break; }
+      const r = data.routines[el.dataset.r], did = doneId(r.id, el.dataset.k, day);
       if (data.done[did]) remove('done', did);
-      else { backend.set('done', did, {routineId:r.id, childId:el.dataset.k, date:t, stars:r.stars||1, by:state.who, at:Date.now()}); toast(`+${r.stars||1} ⭐ pour ${childById(el.dataset.k).short}`); }
+      else { backend.set('done', did, {routineId:r.id, childId:el.dataset.k, date:day, stars:r.stars||1, by:state.who, at:Date.now()}); toast(`+${r.stars||1} ⭐ pour ${childById(el.dataset.k).short}${day !== t ? ' (' + fmtDate(day) + ')' : ''}`); }
       break; }
     case 'toggle-hw': { const h = data.homework[id]; save('homework', {...h, done: !h.done, doneBy: !h.done ? state.who : ''}); break; }
     case 'toggle-dose': {
-      const did = doseId(id, t, el.dataset.time);
+      const day = el.dataset.d || t; if (day > t) { toast('Impossible de valider un jour futur'); break; }
+      const did = doseId(id, day, el.dataset.time);
       if (data.doses[did]) { confirmBox('Annuler cette prise ?', 'Oui, annuler').then(y => y && remove('doses', did)); }
-      else { backend.set('doses', did, {treatmentId:id, date:t, time:el.dataset.time, by:state.who, at:Date.now()}); toast('Prise enregistrée ✓'); }
+      else { backend.set('doses', did, {treatmentId:id, date:day, time:el.dataset.time, by:state.who, at:Date.now()}); toast('Prise enregistrée ✓'); }
       break; }
     case 'edit-hw': formHomework(data.homework[id]); break;
     case 'school-hours': formSchoolHours(el.dataset.k); break;
