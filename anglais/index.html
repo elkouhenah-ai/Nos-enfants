@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ff8a3d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Leo English">
+<title>Leo English</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: joyeux, encourageant, jamais punitif — pensé pour des enfants de 3 à 12 ans
+   IDEA: le carnet d'aventure de Leo le lion : un chemin de leçons à parcourir chaque jour
+   PICTURE: le chemin des unités (nœuds ronds) et l'anneau de l'objectif du jour
+   COLOUR and TYPE: orange lion, jaune soleil, bleu ciel ; Baloo 2 arrondie, gros caractères
+   LAYOUT: une colonne mobile (560px max), gros boutons 3D, barre de réponse en bas */
+:root{--bg:#eef5ff;--card:#fff;--ink:#1d2440;--mute:#5f6a8a;--line:#d9e3f3;--soft:#f3f7ff;--sun:#ffc93c;--sunD:#e0a600;--lion:#ff8a3d;--lionD:#d9661c;--sky:#3d8bfd;--skyD:#2363c7;--ok:#2fbf62;--okD:#1f9147;--no:#ff5d6c;--noD:#d63a4a;--grape:#8b5cf6;--grapeD:#6a3fd1}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111a2e;--card:#1b2540;--ink:#eef2ff;--mute:#a3aecd;--line:#2d3a5e;--soft:#222d4b}}
+:root[data-theme=dark]{--bg:#111a2e;--card:#1b2540;--ink:#eef2ff;--mute:#a3aecd;--line:#2d3a5e;--soft:#222d4b}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 'Baloo 2',ui-rounded,'Segoe UI',system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
+button:disabled{cursor:default}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+#app{max-width:560px;margin:0 auto;min-height:100vh;min-height:100dvh;padding:max(16px,env(safe-area-inset-top)) 16px 130px}
+h1{font-size:30px;line-height:1.1;margin:18px 0 14px;font-weight:800;text-wrap:balance}
+h2{font-size:22px;line-height:1.15;margin:22px 0 10px}
+@media (min-width:760px){#app{max-width:820px;padding-inline:28px}body{font-size:19px}h1{font-size:36px}
+.kids{grid-template-columns:repeat(2,minmax(0,1fr))}.opts.pics{grid-template-columns:repeat(4,minmax(0,1fr))}.opts.n3.pics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bigE{font-size:120px}.lcard .bigE{font-size:150px}.qp{font-size:26px}.pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.pgrid>.btn,.pgrid>.card:last-of-type,.pgrid>.note{grid-column:1/-1}
+.sheet{width:min(640px,100%)}.fb{padding-inline:max(28px,calc(50% - 382px))}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.btn{--c:var(--lion);--d:var(--lionD);display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:56px;padding:10px 22px;border-radius:18px;background:var(--c);color:#fff;font-weight:800;font-size:20px;box-shadow:0 5px 0 var(--d);transition:transform .08s,box-shadow .08s;text-align:center;line-height:1.15}
+.btn:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 var(--d)}
+.btn:disabled{background:var(--line);box-shadow:0 5px 0 var(--line);color:var(--mute)}
+.btn.green{--c:var(--ok);--d:var(--okD)}.btn.red{--c:var(--no);--d:var(--noD)}.btn.sky{--c:var(--sky);--d:var(--skyD)}.btn.grape{--c:var(--grape);--d:var(--grapeD)}.btn.sun{--c:var(--sun);--d:var(--sunD);color:#3a2a00}
+.btn.ghost{background:var(--card);color:var(--ink);--d:var(--line);border:2px solid var(--line)}
+.btn.sm{min-height:44px;font-size:16px;padding:6px 14px;border-radius:14px;box-shadow:0 3px 0 var(--d)}
+.wide{width:100%}
+.card{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:16px}
+.link{color:var(--mute);font-weight:700;min-height:44px;padding:8px 12px;border-radius:12px}
+.foot{text-align:center;color:var(--mute);font-size:14px;margin-top:28px}
+.brand{display:flex;gap:12px;align-items:center}
+.logo{width:56px;height:56px;border-radius:18px;background:var(--lion);display:grid;place-items:center;font-size:34px;box-shadow:0 4px 0 var(--lionD);flex:none}
+.brand b{font-size:26px;display:block;line-height:1}.brand small{color:var(--mute)}
+.hello{margin:18px 0;border-radius:26px;padding:20px;background:linear-gradient(160deg,var(--sun),var(--lion));color:#3a1d00;display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px}
+.hello b{font-size:28px;line-height:1.05;display:block}.hello span.big{font-size:72px;line-height:1}
+.kids{display:grid;gap:14px}
+.kid{display:grid;grid-template-columns:auto 1fr;column-gap:14px;text-align:left;background:var(--card);border:3px solid var(--line);border-radius:24px;padding:14px 18px;box-shadow:0 5px 0 var(--line);align-items:center}
+.kid .av{grid-row:1/4;width:76px;height:76px;border-radius:50%;background:var(--c);display:grid;place-items:center;font-size:44px}
+.kid b{font-size:24px;line-height:1.1}.kid small{color:var(--mute)}.kid .mini{font-weight:700;font-size:15px}
+</style>
+<div id="app"><div class="brand"><span class="logo">🦁</span><div><b>Leo English</b><small>Chargement…</small></div></div></div>
+
+<style>
+.top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.top .who{display:flex;align-items:center;gap:8px;margin-right:auto;font-weight:800;font-size:20px}
+.top .av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:28px;background:var(--c)}
+.chip{display:inline-flex;align-items:center;gap:4px;background:var(--card);border:2px solid var(--line);border-radius:999px;padding:4px 12px;font-weight:800;min-height:42px}
+.daily{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;margin-top:14px}
+.ring{width:90px;height:90px;border-radius:50%;background:conic-gradient(var(--sun) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center}
+.ring>span{width:70px;height:70px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-weight:800;line-height:1;text-align:center;font-size:18px}
+.ring small{display:block;font-size:12px;color:var(--mute)}
+.daily b{font-size:19px;display:block;line-height:1.15}.daily .msg{color:var(--mute);font-size:15px}
+.week{display:flex;gap:4px;margin-top:8px}
+.wd{flex:1;text-align:center;font-size:12px;color:var(--mute)}
+.wd i{display:block;margin:2px auto 0;width:28px;height:28px;border-radius:50%;background:var(--soft);border:2px solid var(--line);font-style:normal;line-height:24px;font-size:14px}
+.wd.met i{background:var(--sun);border-color:var(--sunD)}.wd.today{color:var(--ink);font-weight:800}.wd.today i{border-color:var(--lion)}
+.banner{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center;margin-top:14px;background:var(--grape);color:#fff;border-radius:22px;padding:14px 16px}
+.banner span{font-size:36px}.banner b{display:block;font-size:19px;line-height:1.1}
+.banner .btn{grid-column:1/-1}
+.cta{display:grid;gap:12px;margin-top:16px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;margin-top:20px}
+.tab{flex:none;padding:6px 16px;border-radius:999px;border:2px solid var(--line);background:var(--card);font-weight:800;min-height:44px}
+.tab.on{background:var(--lc);border-color:var(--lc);color:#fff}.tab:disabled{opacity:.55}
+.lvhead{border-radius:22px;padding:14px 18px;color:#fff;background:var(--lc)}
+.lvhead b{font-size:22px;display:block;line-height:1.1}.lvhead small{opacity:.92;font-size:15px}
+.path{display:grid;gap:20px;justify-items:center;padding:20px 0 0}
+.nodewrap{display:grid;justify-items:center;transform:translateX(calc(var(--off)*60px));max-width:200px}
+.node{width:86px;height:86px;border-radius:50%;background:var(--lc);box-shadow:0 7px 0 rgba(0,0,0,.22),inset 0 -6px 0 rgba(0,0,0,.08);font-size:40px;display:grid;place-items:center}
+.node.done{background:var(--ok)}.node.lock{background:var(--line);box-shadow:0 7px 0 rgba(0,0,0,.08);filter:grayscale(1)}
+.node.cur{animation:pulse 1.6s ease-in-out infinite;outline:5px solid var(--sun);outline-offset:4px}
+@keyframes pulse{50%{transform:scale(1.07)}}
+.nl{text-align:center;margin-top:10px}.nl b{display:block;line-height:1.1}.nl small{color:var(--mute);display:block;line-height:1.2}
+.stars{color:var(--sun);font-size:18px;letter-spacing:2px;display:block;-webkit-text-stroke:.5px var(--sunD)}
+.ov{position:fixed;inset:0;background:rgba(10,15,30,.5);z-index:20}
+.sheet{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(560px,100%);background:var(--card);border-radius:26px 26px 0 0;padding:18px 16px calc(22px + env(safe-area-inset-bottom));z-index:21;display:grid;gap:12px;animation:up .25s}
+@keyframes up{from{transform:translate(-50%,40px);opacity:0}}
+.sh{display:flex;align-items:center;gap:12px}.si{font-size:42px}.sh b{font-size:22px;display:block;line-height:1.1}.sh small{color:var(--mute)}
+.sh .x{margin-left:auto}
+.step{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;text-align:left;padding:12px 14px;border-radius:18px;border:2px solid var(--line);box-shadow:0 4px 0 var(--line);min-height:74px;background:var(--card)}
+.step b{display:block;font-size:19px;line-height:1.1}.step small{color:var(--mute)}
+.sic{font-size:28px;width:52px;height:52px;border-radius:16px;background:var(--soft);display:grid;place-items:center}
+.step:disabled{opacity:.5}.step.done{border-color:var(--ok)}.step.next{border-color:var(--lion);box-shadow:0 4px 0 var(--lionD)}
+.chk{color:var(--ok);font-weight:800;font-size:20px}
+.x{width:44px;height:44px;font-size:22px;color:var(--mute);border-radius:12px;flex:none}
+</style>
+
+<style>
+.play{display:grid;gap:4px}
+.pbar{display:flex;align-items:center;gap:10px}
+.prog{flex:1;height:16px;background:var(--line);border-radius:9px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--ok);border-radius:9px;transition:width .3s}
+.mtag{font-size:13px;color:var(--mute);font-weight:800;white-space:nowrap}
+.qp{font-size:22px;font-weight:800;margin:16px 0 4px;line-height:1.2}
+.bigE{font-size:92px;text-align:center;line-height:1.1}
+.big{font-size:clamp(26px,7.5vw,38px);font-weight:800;text-align:center;line-height:1.15;margin:8px 0;overflow-wrap:anywhere}
+.sent{font-size:24px;font-weight:700;text-align:center;margin:10px 0;line-height:1.3}
+.blank{display:inline-block;min-width:80px;border-bottom:3px solid var(--lion);height:1em}
+.hint{text-align:center;color:var(--mute);font-size:18px}
+.aud{display:flex;justify-content:center;align-items:flex-end;gap:12px;margin:12px 0}
+.spk{width:96px;height:96px;border-radius:50%;background:var(--sky);box-shadow:0 6px 0 var(--skyD);font-size:42px;color:#fff}
+.spk.slow{width:60px;height:60px;font-size:26px;background:var(--grape);box-shadow:0 5px 0 var(--grapeD)}
+.aud.small .spk{width:58px;height:58px;font-size:24px}.aud.small .spk.slow{width:46px;height:46px;font-size:20px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.opts.n3.pics{grid-template-columns:repeat(3,1fr)}.opts.long{grid-template-columns:1fr}
+.opt{background:var(--card);border:3px solid var(--line);border-radius:20px;box-shadow:0 4px 0 var(--line);min-height:64px;padding:10px 12px;font-size:21px;font-weight:700;line-height:1.2}
+.pics .opt{aspect-ratio:1;display:grid;place-items:center}
+.oe{font-size:clamp(46px,13vw,74px);line-height:1}
+.opt.good,.mt.ok{border-color:var(--ok);background:rgba(47,191,98,.16)}
+.opt.bad{border-color:var(--no);background:rgba(255,93,108,.16)}.opt.dim{opacity:.45}
+.line{min-height:66px;border-bottom:3px dashed var(--line);display:flex;flex-wrap:wrap;gap:8px;padding:8px 0;margin:14px 0;align-items:center;justify-content:center}
+.ph{color:var(--mute);font-size:16px}
+.bank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.tile{background:var(--card);border:2px solid var(--line);box-shadow:0 4px 0 var(--line);border-radius:14px;min-width:50px;min-height:54px;padding:6px 14px;font-size:22px;font-weight:700}
+.tile.in{border-color:var(--sky)}.tile.used{opacity:.2;box-shadow:none}
+.match{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.match>div{display:grid;gap:10px}
+.mt{min-height:74px;background:var(--card);border:3px solid var(--line);border-radius:18px;box-shadow:0 4px 0 var(--line);font-size:20px;font-weight:700;padding:6px}
+.mt.sel{border-color:var(--sky);background:rgba(61,139,253,.15)}.mt.ok{opacity:.5}
+.mt .oe{font-size:42px}
+.shake{animation:sh .35s;border-color:var(--no)!important}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.fb{position:fixed;left:0;right:0;bottom:0;padding:14px max(16px,calc(50% - 264px)) calc(16px + env(safe-area-inset-bottom));background:var(--card);border-top:2px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap;z-index:5}
+.fb.ok{background:#dcf7e5;color:#13602f;border-color:#b6ebc8}.fb.no{background:#ffe2e5;color:#8c1d2a;border-color:#ffc2c8}
+.fbt{flex:1 1 220px}.fbt b{font-size:24px;display:block;line-height:1.1}
+.fb .btn{flex:1 1 170px}.fb .spk.slow{flex:none;background:var(--sky);box-shadow:0 5px 0 var(--skyD);color:#fff}
+</style>
+
+<style>
+.lcard{text-align:center;padding:24px 16px;margin-top:14px}
+.lcard .bigE{font-size:118px}
+.lw{font-size:clamp(30px,9vw,42px);font-weight:800;line-height:1.1;overflow-wrap:anywhere}
+.lf{color:var(--mute);font-size:20px}.lex{font-size:19px;margin-top:10px}
+.lnav{display:flex;gap:10px;margin-top:16px;align-items:center}.lnav .btn{flex:1}
+.count{font-weight:800;color:var(--mute);min-width:56px;text-align:center}
+.story{display:grid;gap:12px;margin-top:12px}
+.story .row{display:grid;grid-template-columns:48px 1fr;gap:10px;align-items:start}
+.story .say{width:46px;height:46px;border-radius:50%;background:var(--sky);color:#fff;font-size:20px;box-shadow:0 3px 0 var(--skyD)}
+.story .en{font-size:20px;font-weight:700;line-height:1.3}.story .fr{color:var(--mute);font-size:16px}
+.result{text-align:center;padding-top:24px}
+.rbig{font-size:68px;color:var(--sun);letter-spacing:6px;line-height:1;-webkit-text-stroke:1px var(--sunD)}
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}
+.stats3>div{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px 6px}
+.stats3 b{font-size:26px;display:block;line-height:1.1}.stats3 small{color:var(--mute);font-size:14px}
+.stk{background:var(--card);border:3px solid var(--sun);border-radius:22px;padding:14px;margin-bottom:16px;font-weight:800}
+.stk span{display:block;font-size:64px;line-height:1.1}
+.tres{display:grid;gap:8px;text-align:left;margin:16px 0}
+.cf{position:fixed;top:-50px;font-size:28px;animation:fall var(--t) linear forwards;pointer-events:none;z-index:99}
+@keyframes fall{to{transform:translateY(115vh) rotate(600deg)}}
+.album{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:14px}
+.album span{aspect-ratio:1;display:grid;place-items:center;font-size:clamp(28px,8vw,40px);background:var(--card);border:2px solid var(--line);border-radius:18px}
+.album span.no{filter:grayscale(1);opacity:.18}
+.wlist{display:grid;gap:10px;margin-top:10px}.wrow{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:10px 12px}.wrow b{display:block;font-size:20px;line-height:1.15}.wrow small{color:var(--mute)}.we{font-size:40px}.wrow .spk{width:50px;height:50px;font-size:22px}.wrow .spk.slow{width:44px;height:44px;font-size:18px}
+.dict{margin-top:16px;font-size:22px;min-height:62px;border-width:3px;border-radius:18px;font-weight:700}
+.dict:focus{border-color:var(--sky);outline:none}
+.corr{margin-top:12px;font-size:21px;font-weight:700;line-height:1.7;text-align:center}
+.corr .wo{color:var(--ok)}.corr .wb{color:var(--noD);background:rgba(255,93,108,.15);border-radius:6px;padding:0 4px;text-decoration:underline wavy}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:14px;font-weight:700;z-index:100;max-width:90vw;text-align:center}
+</style>
+
+<style>
+.pgrid{display:grid;gap:16px;margin-top:10px}
+.phead{display:flex;align-items:center;gap:12px}
+.phead .av{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:32px;background:var(--c);flex:none}
+.phead b{font-size:22px;display:block;line-height:1.1}.phead small{color:var(--mute)}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+@media(max-width:440px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--soft);border-radius:14px;padding:8px 10px}
+.kpi b{font-size:22px;display:block;line-height:1.1;white-space:nowrap}.kpi small{color:var(--mute);font-size:13px;line-height:1.2;display:block}
+.bars{display:grid;gap:5px;margin:8px 0}
+.bar{display:grid;grid-template-columns:64px 1fr auto;gap:8px;align-items:center;font-size:14px}
+.bar .tr{height:14px;border-radius:7px;background:var(--soft);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:7px;background:var(--sky)}.bar i.met{background:var(--ok)}
+.bar span:last-child{text-align:right;white-space:nowrap;color:var(--mute)}
+.sub{font-weight:800;margin-top:10px;font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.wchip{background:rgba(255,93,108,.14);border-radius:999px;padding:2px 10px;font-size:15px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.form{display:grid;gap:14px}
+label{display:grid;gap:4px;font-weight:700}
+input,select{font:inherit;font-size:16px;min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:8px 12px;width:100%}
+.avs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+@media(max-width:440px){.avs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.avb{font-size:30px;aspect-ratio:1;border-radius:14px;border:2px solid var(--line);background:var(--card)}
+.avb.on{border-color:var(--lion);background:rgba(255,138,61,.18)}
+.pin{text-align:center}
+.dots{display:flex;gap:16px;justify-content:center;margin:20px 0}
+.dots i{width:20px;height:20px;border-radius:50%;border:3px solid var(--mute)}.dots i.f{background:var(--ink);border-color:var(--ink)}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:300px;margin:0 auto}
+.pad button{min-height:66px;font-size:28px;font-weight:800;border-radius:18px;background:var(--card);border:2px solid var(--line);box-shadow:0 4px 0 var(--line)}
+.err{color:var(--no);font-weight:700;min-height:26px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{border:2px solid var(--line);border-radius:12px;padding:6px 12px;min-height:44px;font-weight:700;background:var(--card)}
+.seg button.on{border-color:var(--sky);background:rgba(61,139,253,.15)}
+.note{color:var(--mute);font-size:15px}
+</style>
+
+<script>
+{
+/* ================= CONTENU PÉDAGOGIQUE ================= */
+const W=s=>s.split(';').map(x=>{const[en,e,fr]=x.split('|');return{en:en.trim(),e:(e||'').trim(),fr:(fr||'').trim()}});
+const P=s=>s.split(';').map(x=>{const[en,ans,fr,sent,wrong]=x.split('|').map(y=>y.trim());return{en,ans,fr,sent,wrong}});
+const LEVELS=[
+{n:1,name:'Little Explorers',fr:'Petits explorateurs',cls:'Maternelle (PS – GS)',age:'3–5 ans',cefr:'Pré-A1 · éveil à l’oral',c:'#ff8a3d',units:[
+ {id:'colours',t:'Colours',fr:'Les couleurs',i:'🎨',type:'vocab',w:W("red|🔴|rouge;blue|🔵|bleu;green|🟢|vert;yellow|🟡|jaune;orange|🟠|orange;purple|🟣|violet;black|⚫|noir;white|⚪|blanc")},
+ {id:'numbers',t:'Numbers 1–10',fr:'Les nombres',i:'🔢',type:'vocab',w:W("one|1️⃣|un;two|2️⃣|deux;three|3️⃣|trois;four|4️⃣|quatre;five|5️⃣|cinq;six|6️⃣|six;seven|7️⃣|sept;eight|8️⃣|huit;nine|9️⃣|neuf;ten|🔟|dix")},
+ {id:'animals',t:'Animals',fr:'Les animaux',i:'🐾',type:'vocab',w:W("cat|🐱|chat;dog|🐶|chien;fish|🐟|poisson;bird|🐦|oiseau;cow|🐮|vache;horse|🐴|cheval;duck|🦆|canard;lion|🦁|lion;monkey|🐵|singe;rabbit|🐰|lapin")},
+ {id:'family',t:'My family',fr:'Ma famille',i:'👪',type:'vocab',w:W("mum|👩|maman;dad|👨|papa;baby|👶|bébé;brother|👦|frère;sister|👧|sœur;grandma|👵|mamie;grandpa|👴|papi")},
+ {id:'fruit',t:'Fruit',fr:'Les fruits',i:'🍓',type:'vocab',w:W("apple|🍎|pomme;banana|🍌|banane;orange|🍊|orange;grapes|🍇|raisin;strawberry|🍓|fraise;lemon|🍋|citron;watermelon|🍉|pastèque;pear|🍐|poire")},
+ {id:'toys',t:'Toys',fr:'Les jouets',i:'🧸',type:'vocab',w:W("ball|⚽|ballon;car|🚗|voiture;teddy bear|🧸|nounours;balloon|🎈|ballon de baudruche;train|🚂|train;drum|🥁|tambour;kite|🪁|cerf-volant;robot|🤖|robot")}
+]},
+{n:2,name:'Starters',fr:'Premiers pas',cls:'CP – CE1',age:'6–7 ans',cefr:'Pré-A1 → A1 à l’oral (Cambridge Starters)',c:'#3d8bfd',units:[
+ {id:'hello',t:'Hello!',fr:'Se saluer',i:'👋',type:'vocab',w:W("hello|👋|bonjour;good morning|🌅|bonjour (le matin);good night|🌙|bonne nuit;thank you|🙏|merci;please|🤲|s’il te plaît;yes|👍|oui;no|👎|non;sorry|😔|pardon")},
+ {id:'body',t:'My body',fr:'Le corps',i:'🖐️',type:'vocab',w:W("eye|👁️|œil;ear|👂|oreille;nose|👃|nez;mouth|👄|bouche;hand|✋|main;foot|🦶|pied;leg|🦵|jambe;arm|💪|bras;tooth|🦷|dent")},
+ {id:'food',t:'Food',fr:'La nourriture',i:'🍞',type:'vocab',w:W("bread|🍞|pain;milk|🥛|lait;egg|🥚|œuf;cheese|🧀|fromage;chicken|🍗|poulet;rice|🍚|riz;cake|🍰|gâteau;water|💧|eau;pizza|🍕|pizza;ice cream|🍦|glace")},
+ {id:'clothes',t:'Clothes',fr:'Les vêtements',i:'👕',type:'vocab',w:W("T-shirt|👕|tee-shirt;trousers|👖|pantalon;dress|👗|robe;shoes|👟|chaussures;cap|🧢|casquette;socks|🧦|chaussettes;coat|🧥|manteau;glasses|👓|lunettes;scarf|🧣|écharpe")},
+ {id:'school',t:'At school',fr:'À l’école',i:'🎒',type:'vocab',w:W("book|📕|livre;pen|🖊️|stylo;pencil|✏️|crayon;bag|🎒|cartable;ruler|📏|règle;scissors|✂️|ciseaux;teacher|🧑‍🏫|maître / maîtresse;computer|💻|ordinateur")},
+ {id:'house',t:'My house',fr:'La maison',i:'🏠',type:'vocab',w:W("house|🏠|maison;bed|🛏️|lit;door|🚪|porte;window|🪟|fenêtre;chair|🪑|chaise;sofa|🛋️|canapé;bath|🛁|baignoire;key|🔑|clé")},
+ {id:'aboutme',t:'All about me',fr:'Me présenter',i:'🙋',type:'sent',w:W("Hello! I am a boy.|👦|Bonjour ! Je suis un garçon.;I am a girl.|👧|Je suis une fille.;I am seven.|7️⃣|J’ai sept ans.;I like apples and bananas.|🍎🍌|J’aime les pommes et les bananes.;I do not like tomatoes.|🍅|Je n’aime pas les tomates.;My cat is black.|🐈‍⬛|Mon chat est noir.;I have got a red ball.|⚽|J’ai un ballon rouge.;How are you? I am fine, thank you.|🙂|Comment vas-tu ? Je vais bien, merci.")},
+ {id:'rhyme',t:'Rhyme: One, two, buckle my shoe',fr:'Comptine traditionnelle',i:'🎵',type:'story',
+  s:[["One, two, buckle my shoe.","Un, deux, j’attache ma chaussure."],["Three, four, knock at the door.","Trois, quatre, je frappe à la porte."],["Five, six, pick up sticks.","Cinq, six, je ramasse des bâtons."],["Seven, eight, lay them straight.","Sept, huit, je les pose bien droit."],["Nine, ten, a big fat hen!","Neuf, dix, une grosse poule !"]],
+  q:[["What do you buckle?",["my shoe","my bag","my coat"],0],["Where do you knock?",["at the window","at the door","at the table"],1],["What do you pick up?",["sticks","stones","apples"],0],["What is at the end?",["a cat","a big fat hen","a dog"],1]]},
+ {id:'actions',t:'Actions',fr:'Les actions',i:'🏃',type:'vocab',w:W("run|🏃|courir;swim|🏊|nager;sleep|😴|dormir;read|📖|lire;sing|🎤|chanter;dance|💃|danser;jump|🦘|sauter;draw|🖍️|dessiner")}
+]},
+{n:3,name:'Movers',fr:'En route',cls:'CE2 – CM1',age:'8–9 ans',cefr:'A1 (Cambridge Movers)',c:'#8b5cf6',units:[
+ {id:'weather',t:'The weather',fr:'La météo',i:'⛅',type:'vocab',w:W("sunny|☀️|ensoleillé;rainy|🌧️|pluvieux;cloudy|☁️|nuageux;windy|🌬️|venteux;snowy|❄️|neigeux;hot|🥵|chaud;cold|🥶|froid;rainbow|🌈|arc-en-ciel;storm|⛈️|orage")},
+ {id:'feelings',t:'Feelings',fr:'Les émotions',i:'😀',type:'vocab',w:W("happy|😀|content;sad|😢|triste;angry|😠|en colère;tired|🥱|fatigué;scared|😨|effrayé;hungry|😋|affamé;surprised|😲|surpris;excited|🤩|très enthousiaste;sick|🤒|malade")},
+ {id:'routine',t:'My day',fr:'Ma journée',i:'⏰',type:'vocab',w:W("wake up|⏰|se réveiller;brush my teeth|🪥|me brosser les dents;have breakfast|🥣|prendre le petit-déjeuner;go to school|🏫|aller à l’école;do my homework|📝|faire mes devoirs;play football|⚽|jouer au football;have a shower|🚿|prendre une douche;go to bed|🛌|aller au lit")},
+ {id:'town',t:'In town',fr:'En ville',i:'🏙️',type:'vocab',w:W("hospital|🏥|hôpital;supermarket|🛒|supermarché;bank|🏦|banque;library|📚|bibliothèque;cinema|🎬|cinéma;station|🚉|gare;park|🌳|parc;beach|🏖️|plage;mosque|🕌|mosquée;restaurant|🍴|restaurant")},
+ {id:'jobs',t:'Jobs',fr:'Les métiers',i:'👩‍🚀',type:'vocab',w:W("doctor|🧑‍⚕️|médecin;pilot|🧑‍✈️|pilote;farmer|🧑‍🌾|agriculteur;cook|🧑‍🍳|cuisinier;police officer|👮|policier;firefighter|🧑‍🚒|pompier;singer|🧑‍🎤|chanteur;astronaut|🧑‍🚀|astronaute;mechanic|🧑‍🔧|mécanicien")},
+ {id:'introduce',t:'Introduce yourself',fr:'Se présenter (nom, âge, pays)',i:'🪪',type:'sent',w:W("My name is Sam.|🙋|Je m’appelle Sam.;I am eleven years old.|🎂|J’ai onze ans.;I am English.|🇬🇧|Je suis anglais.;I live in Manchester, in England.|🏙️|J’habite à Manchester, en Angleterre.;I have got a brother and a sister.|👦👧|J’ai un frère et une sœur.;My favourite colour is blue.|🔵|Ma couleur préférée est le bleu.;I can swim but I cannot ski.|🏊|Je sais nager mais je ne sais pas skier.;What is your name?|❓|Comment t’appelles-tu ?")},
+ {id:'doing',t:'What are they doing?',fr:'Le présent en -ing',i:'💬',type:'sent',w:W("The cat is sleeping.|🐱😴|Le chat dort.;I am eating an apple.|🍎|Je mange une pomme.;She is reading a book.|👧📖|Elle lit un livre.;They are playing football.|⚽|Ils jouent au football.;He is swimming in the sea.|🏊🌊|Il nage dans la mer.;We are going to school.|🏫|Nous allons à l’école.;The dog is running in the park.|🐶🌳|Le chien court dans le parc.;My mum is cooking dinner.|👩‍🍳|Ma maman prépare le dîner.")},
+ {id:'beach',t:'Story: Leo at the beach',fr:'Histoire : Leo à la plage',i:'📖',type:'story',
+  s:[["It is a sunny day.","C’est une journée ensoleillée."],["Leo the lion goes to the beach with his sister.","Leo le lion va à la plage avec sa sœur."],["He swims in the sea and eats an ice cream.","Il nage dans la mer et mange une glace."],["His sister builds a sandcastle.","Sa sœur construit un château de sable."],["In the evening, they are tired but happy.","Le soir, ils sont fatigués mais contents."]],
+  q:[["What is the weather like?",["sunny","rainy","snowy"],0],["Where does Leo go?",["to the park","to the beach","to school"],1],["Who goes with Leo?",["his brother","his dad","his sister"],2],["What does Leo eat?",["an ice cream","a pizza","an apple"],0],["What does his sister build?",["a house","a sandcastle","a car"],1],["How are they in the evening?",["angry","hungry","tired but happy"],2]]}
+]},
+{n:4,name:'Flyers',fr:'Envol',cls:'CM2 – 6e',age:'10–11 ans',cefr:'A1+ → A2 (Cambridge Flyers)',c:'#2fbf62',units:[
+ {id:'days',t:'Days of the week',fr:'Les jours',i:'📅',type:'vocab',noPic:true,w:W("Monday|📅|lundi;Tuesday|📅|mardi;Wednesday|📅|mercredi;Thursday|📅|jeudi;Friday|📅|vendredi;Saturday|📅|samedi;Sunday|📅|dimanche;weekend|📅|week-end")},
+ {id:'possess',t:'My, your, his, her…',fr:'Les adjectifs possessifs',i:'👜',type:'pairs',ask:'Quel est l’adjectif possessif ?',p:P("I|my|je → mon, ma, mes|This is ___ bag. I love it!|me;you|your|tu → ton, ta, tes|Is this ___ pencil?|you;he|his|il → son, sa, ses (à lui)|Tom is washing ___ hands.|him;she|her|elle → son, sa, ses (à elle)|Lucy is riding ___ bike.|she;it|its|il / elle (objet, animal) → son, sa|The dog is eating ___ food.|it;we|our|nous → notre, nos|This is ___ classroom.|us;they|their|ils, elles → leur, leurs|The children are playing with ___ friends.|them")},
+ {id:'celebrations',t:'Celebrations',fr:'Les fêtes du monde anglophone',i:'🎃',type:'vocab',w:W("Halloween|🎃|Halloween;Christmas|🎄|Noël;Thanksgiving|🦃|Thanksgiving (fête américaine);Bonfire Night|🎆|la nuit des feux de joie (Royaume-Uni);Easter|🐣|Pâques;birthday|🎂|anniversaire;Eid|🌙|l’Aïd;New Year|🎉|le Nouvel An;Saint Patrick's Day|☘️|la Saint-Patrick (Irlande)")},
+ {id:'past',t:'Past simple',fr:'Le passé (prétérit)',i:'⏪',type:'pairs',ask:'Quel est le passé de ce verbe ?',p:P("go|went|aller|Yesterday I ___ to the park.|goed;eat|ate|manger|Last night we ___ pizza.|eated;see|saw|voir|I ___ a big lion at the zoo.|seed;have|had|avoir|She ___ a great birthday party.|haved;do|did|faire|He ___ his homework after school.|doed;make|made|fabriquer, préparer|Mum ___ a delicious cake.|maked;swim|swam|nager|We ___ in the sea last summer.|swimmed;buy|bought|acheter|Dad ___ a new ball for me.|buyed;write|wrote|écrire|My sister ___ a letter to grandma.|writed;play|played|jouer|They ___ football on Saturday.|plaied")},
+ {id:'compare',t:'Bigger, better!',fr:'Les comparatifs',i:'⚖️',type:'pairs',ask:'Quel est le comparatif ?',p:P("big|bigger|grand, gros|An elephant is ___ than a cat.|more big;small|smaller|petit|A mouse is ___ than a dog.|more small;fast|faster|rapide|A plane is ___ than a car.|fastest;tall|taller|grand (taille)|Dad is ___ than me.|more tall;good|better|bon|Ice cream is ___ than broccoli!|gooder;bad|worse|mauvais|Rain is ___ than sun for a picnic.|badder;happy|happier|heureux|I am ___ on holiday than at school.|more happy;hot|hotter|chaud|Marrakech is ___ than London in summer.|hoter;beautiful|more beautiful|beau|This flower is ___ than that one.|beautifuller")},
+ {id:'travel',t:'Travel',fr:'Le voyage',i:'✈️',type:'vocab',w:W("plane|✈️|avion;airport|🛫|aéroport;passport|🛂|passeport;suitcase|🧳|valise;ticket|🎫|billet;map|🗺️|carte;hotel|🏨|hôtel;mountain|⛰️|montagne;desert|🏜️|désert;camera|📷|appareil photo")},
+ {id:'space',t:'Nature & space',fr:'Nature et espace',i:'🪐',type:'vocab',w:W("planet|🪐|planète;star|⭐|étoile;moon|🌙|lune;Earth|🌍|la Terre;forest|🌲|forêt;volcano|🌋|volcan;ocean|🌊|océan;island|🏝️|île;river|🏞️|rivière")},
+ {id:'yesterday',t:'What did you do?',fr:'Raconter au passé',i:'🗨️',type:'sent',w:W("I went to the cinema with my friends.|🎬|Je suis allé au cinéma avec mes amis.;We visited our grandparents on Sunday.|👵👴|Nous avons rendu visite à nos grands-parents dimanche.;She bought a new dress yesterday.|👗|Elle a acheté une nouvelle robe hier.;They played tennis after school.|🎾|Ils ont joué au tennis après l’école.;He ate a big sandwich for lunch.|🥪|Il a mangé un gros sandwich au déjeuner.;My brother is taller than me.|📏|Mon frère est plus grand que moi.;The sea was colder than the pool.|🌊|La mer était plus froide que la piscine.;We had a wonderful holiday.|🏖️|Nous avons passé de super vacances.")},
+ {id:'trip',t:'Story: The school trip',fr:'Histoire : la sortie scolaire',i:'📖',type:'story',
+  s:[["Last Saturday, our class went on a trip to the mountains.","Samedi dernier, notre classe est partie en sortie à la montagne."],["We took a big bus at seven o’clock in the morning.","Nous avons pris un grand bus à sept heures du matin."],["The journey was long, but we sang songs all the way.","Le trajet était long, mais nous avons chanté pendant tout le chemin."],["At lunchtime, we ate sandwiches next to a river.","À midi, nous avons mangé des sandwichs au bord d’une rivière."],["Then our teacher showed us a waterfall. It was amazing!","Ensuite, notre maîtresse nous a montré une cascade. C’était incroyable !"],["We came home very late, but it was the best day of the year.","Nous sommes rentrés très tard, mais c’était le meilleur jour de l’année."]],
+  q:[["When did the class go on the trip?",["last Saturday","last Monday","next Sunday"],0],["How did they travel?",["by plane","by bus","by train"],1],["What did they do during the journey?",["They slept.","They read books.","They sang songs."],2],["Where did they eat lunch?",["next to a river","in a restaurant","at school"],0],["What did the teacher show them?",["a volcano","a waterfall","a castle"],1],["How was the day?",["boring","the best day of the year","very cold"],1]]}
+]},
+{n:5,name:'Adventurers',fr:'Aventuriers',cls:'5e – 4e',age:'12–13 ans',cefr:'A2 (Cambridge A2 Key)',c:'#ff5d6c',units:[
+ {id:'hobbies',t:'Hobbies & sports',fr:'Loisirs et sports',i:'🏀',type:'vocab',w:W("basketball|🏀|basket-ball;tennis|🎾|tennis;chess|♟️|échecs;cycling|🚴|vélo;painting|🖼️|peinture;gardening|🌱|jardinage;skateboarding|🛹|skateboard;video games|🎮|jeux vidéo;photography|📸|photographie;karate|🥋|karaté")},
+ {id:'shopping',t:'Shopping',fr:'Les achats',i:'🛍️',type:'vocab',w:W("money|💰|argent;price|🏷️|prix;cheap|🪙|bon marché;expensive|💎|cher;shop|🏬|magasin;receipt|🧾|ticket de caisse;credit card|💳|carte bancaire;wallet|👛|porte-monnaie;customer|🛍️|client")},
+ {id:'perfect',t:'Have you ever…?',fr:'Le present perfect',i:'✅',type:'pairs',ask:'Quel est le participe passé ?',p:P("be|been|être|I have never ___ to London.|beed;go|gone|aller|She has ___ to the shop.|goed;eat|eaten|manger|Have you ever ___ sushi?|eated;see|seen|voir|I have ___ this film three times.|seed;write|written|écrire|He has ___ a long email.|writed;take|taken|prendre|We have ___ lots of photos.|taked;do|done|faire|Have you ___ your homework?|doed;break|broken|casser|Oh no! I have ___ my glasses.|breaked;fly|flown|voler (en avion)|They have never ___ in a plane.|flied;speak|spoken|parler|She has ___ to the teacher.|speaked")},
+ {id:'superl',t:'The best!',fr:'Les superlatifs',i:'🏆',type:'pairs',ask:'Quel est le superlatif ?',p:P("big|the biggest|grand, gros|The blue whale is ___ animal in the world.|the most big;tall|the tallest|grand (taille)|The Burj Khalifa is ___ building in the world.|the most tall;fast|the fastest|rapide|The cheetah is ___ land animal.|the most fast;good|the best|bon|This is ___ day of my life!|the goodest;bad|the worst|mauvais|That was ___ film I have ever seen.|the baddest;expensive|the most expensive|cher|This is ___ car in the shop.|the expensivest;beautiful|the most beautiful|beau|Chefchaouen is one of ___ towns in Morocco.|the beautifulest;long|the longest|long|The Nile is ___ river in Africa.|the most long;hot|the hottest|chaud|August is ___ month of the year.|the hotest")},
+ {id:'likes',t:'Likes and hobbies',fr:'Exprimer ses goûts',i:'❤️',type:'sent',w:W("He likes playing rugby, but he is too busy to practise.|🏉|Il aime jouer au rugby, mais il est trop occupé pour s’entraîner.;I love reading comics in my free time.|📚|J’adore lire des BD pendant mon temps libre.;She hates getting up early.|⏰|Elle déteste se lever tôt.;We enjoy cooking with our grandmother.|🍲|Nous aimons cuisiner avec notre grand-mère.;They are interested in science.|🔬|Ils s’intéressent aux sciences.;I am good at drawing but bad at singing.|🎨|Je suis doué en dessin mais nul en chant.;Do you prefer football or basketball?|🏀|Tu préfères le football ou le basket ?;My favourite hobby is playing the guitar.|🎸|Mon passe-temps préféré est de jouer de la guitare.")},
+ {id:'future',t:'Plans for the future',fr:'Le futur',i:'🔮',type:'sent',w:W("I am going to visit my cousins next week.|👨‍👩‍👧‍👦|Je vais rendre visite à mes cousins la semaine prochaine.;It will be sunny tomorrow.|☀️|Il fera beau demain.;We are going to watch a film tonight.|🎬|Nous allons regarder un film ce soir.;She will help you with your homework.|📝|Elle t’aidera pour tes devoirs.;They are going to travel to Spain in July.|✈️|Ils vont voyager en Espagne en juillet.;I think it will rain this afternoon.|🌧️|Je pense qu’il va pleuvoir cet après-midi.;My brother is going to play in a football match.|⚽|Mon frère va jouer un match de football.;Will you come to my party on Saturday?|🎉|Viendras-tu à ma fête samedi ?")},
+ {id:'environment',t:'Our planet',fr:'L’environnement',i:'♻️',type:'vocab',w:W("recycle|♻️|recycler;pollution|🏭|pollution;rubbish|🗑️|déchets;plastic|🥤|plastique;electricity|⚡|électricité;solar panel|🔆|panneau solaire;wildlife|🦌|faune sauvage;climate|🌡️|climat;save water|🚰|économiser l’eau")},
+ {id:'london',t:'Story: An email from London',fr:'Histoire : un e-mail de Londres',i:'📖',type:'story',
+  s:[["Hi Sara, I am writing to you from London!","Salut Sara, je t’écris de Londres !"],["We arrived on Monday and we have already visited lots of places.","Nous sommes arrivés lundi et nous avons déjà visité beaucoup d’endroits."],["Yesterday we saw Big Ben and we took a boat on the river Thames.","Hier, nous avons vu Big Ben et nous avons pris un bateau sur la Tamise."],["The weather is colder than in Casablanca, so I bought a warm jumper.","Il fait plus froid qu’à Casablanca, alors j’ai acheté un pull chaud."],["Tomorrow we are going to visit the Natural History Museum.","Demain, nous allons visiter le Musée d’histoire naturelle."],["I will send you some photos. See you soon, Lina.","Je t’enverrai des photos. À bientôt, Lina."]],
+  q:[["Where is Lina?",["in Casablanca","in London","in Paris"],1],["When did they arrive?",["on Monday","on Friday","yesterday"],0],["What did they do yesterday?",["They went shopping.","They took a boat.","They played football."],1],["Why did Lina buy a jumper?",["because it is cold","because it was cheap","for her sister"],0],["What are they going to visit tomorrow?",["a museum","a zoo","a stadium"],0],["What will Lina send?",["a present","some photos","a letter"],1]]}
+]},
+{n:6,name:'Champions',fr:'Champions',cls:'3e',age:'14–15 ans',cefr:'A2 → B1 (Cambridge B1 Preliminary)',c:'#0e9f9a',units:[
+ {id:'tech',t:'Technology',fr:'La technologie',i:'📱',type:'vocab',w:W("smartphone|📱|smartphone;laptop|💻|ordinateur portable;password|🔐|mot de passe;download|⬇️|télécharger;screen|🖥️|écran;keyboard|⌨️|clavier;battery|🔋|batterie;website|🌐|site web;headphones|🎧|casque audio;charger|🔌|chargeur")},
+ {id:'countries',t:'Countries',fr:'Pays et nationalités',i:'🌍',type:'pairs',ask:'Quelle est la nationalité ?',p:P("Morocco|Moroccan|Maroc → marocain|My grandmother cooks delicious ___ food.|Moroccish;France|French|France → français|Croissants are ___.|Francish;Spain|Spanish|Espagne → espagnol|Paella is a ___ dish.|Spainish;England|English|Angleterre → anglais|We are learning ___ at school.|Englander;China|Chinese|Chine → chinois|My friend can speak ___.|Chinish;Japan|Japanese|Japon → japonais|Sushi is ___ food.|Japanish;Italy|Italian|Italie → italien|Pizza is an ___ dish.|Italish;Egypt|Egyptian|Égypte → égyptien|The pyramids are ___.|Egyptish;Brazil|Brazilian|Brésil → brésilien|Samba is ___ music.|Brazilish;Germany|German|Allemagne → allemand|Many famous cars are ___.|Germanish")},
+ {id:'adverbs',t:'How do you do it?',fr:'Les adverbes',i:'🏃‍♀️',type:'pairs',ask:'Quel est l’adverbe ?',p:P("quick|quickly|rapide → rapidement|He finished his homework ___.|quickier;careful|carefully|prudent → prudemment|Please cross the road ___.|carefull;good|well|bon → bien|She speaks English very ___.|goodly;easy|easily|facile → facilement|I answered the question ___.|easyly;happy|happily|heureux → joyeusement|The children played ___ in the garden.|happyly;quiet|quietly|calme → calmement|Please talk ___ in the library.|quietful;bad|badly|mauvais → mal|I slept ___ last night.|badlly;slow|slowly|lent → lentement|The old man walked ___.|slowlly;loud|loudly|fort (bruit) → fort|The dog barked ___.|loudy;beautiful|beautifully|beau → magnifiquement|She sings ___.|beautifuly")},
+ {id:'ifs',t:'If…',fr:'Les phrases avec « if »',i:'🔀',type:'sent',w:W("If it rains, we will stay at home.|🌧️🏠|S’il pleut, nous resterons à la maison.;If you study hard, you will pass the exam.|📚|Si tu travailles dur, tu réussiras l’examen.;If I have time, I will call you.|📞|Si j’ai le temps, je t’appellerai.;If we leave now, we will catch the train.|🚆|Si nous partons maintenant, nous aurons le train.;If she is hungry, she will eat a sandwich.|🥪|Si elle a faim, elle mangera un sandwich.;If you heat ice, it melts.|🧊|Si on chauffe de la glace, elle fond.;If I were a bird, I would fly to Marrakech.|🐦|Si j’étais un oiseau, je volerais jusqu’à Marrakech.;If you do not sleep, you will be tired.|😴|Si tu ne dors pas, tu seras fatigué.")},
+ {id:'opinions',t:'In my opinion…',fr:'Donner son avis',i:'💡',type:'sent',w:W("In my opinion, reading is more interesting than watching TV.|📖|À mon avis, lire est plus intéressant que regarder la télé.;I think that sport is good for your health.|🏃|Je pense que le sport est bon pour la santé.;I agree with you.|🤝|Je suis d’accord avec toi.;I do not agree, because it is too expensive.|🙅|Je ne suis pas d’accord, parce que c’est trop cher.;I prefer the mountains to the beach.|⛰️|Je préfère la montagne à la plage.;What do you think about this idea?|💡|Que penses-tu de cette idée ?;I would like to become an engineer one day.|👷|J’aimerais devenir ingénieur un jour.;It is important to protect the planet.|🌍|Il est important de protéger la planète.")},
+ {id:'robots',t:'Story: The robot competition',fr:'Histoire : le concours de robots',i:'📖',type:'story',
+  s:[["Last month, our school organised a robot competition.","Le mois dernier, notre école a organisé un concours de robots."],["My team had six weeks to build a robot that could sort rubbish for recycling.","Mon équipe avait six semaines pour construire un robot capable de trier les déchets pour le recyclage."],["At first, our robot was too slow and it often dropped the bottles.","Au début, notre robot était trop lent et il faisait souvent tomber les bouteilles."],["We worked every afternoon and we changed the program many times.","Nous avons travaillé tous les après-midi et nous avons modifié le programme plusieurs fois."],["On the day of the competition, our robot worked perfectly.","Le jour du concours, notre robot a parfaitement fonctionné."],["We did not win first prize, but the judges said our idea was the most useful.","Nous n’avons pas gagné le premier prix, mais le jury a dit que notre idée était la plus utile."],["If there is another competition next year, we will definitely take part.","S’il y a un autre concours l’année prochaine, nous y participerons sans hésiter."]],
+  q:[["What did the school organise?",["a football match","a robot competition","a school trip"],1],["What could the robot do?",["sort rubbish","cook food","play chess"],0],["What was the problem at first?",["The robot was too fast.","The robot was too slow.","The robot was too big."],1],["How often did the team work?",["every morning","every weekend","every afternoon"],2],["Did the team win first prize?",["Yes, they did.","No, they did not.","We do not know."],1],["What did the judges say?",["Their idea was the most useful.","Their robot was the fastest.","Their team was the youngest."],0],["What will they do next year?",["stop building robots","take part again","organise the competition"],1]]}
+]}];
+const UNIT={};LEVELS.forEach(l=>l.units.forEach(u=>UNIT[u.id]={u,L:l.n}));
+const STICKERS='🦁 🐯 🐼 🐨 🦊 🦄 🐸 🐙 🦋 🐢 🦖 🐳 🦜 🐬 🦒 🐘 🦩 🐝 🐞 🌻 🚀 🌈 ⭐ 🍩 🎨 🏆 🎸 🦉 🐧 🦔 🌵 🍉 🎈 🪐 🏰 🚂 🎁 👑 🐠 🌋'.split(' ');
+const AVATARS='🦁 🦄 🐻 🐼 🐯 🦊 🐸 🐨 🐵 🐰 🐶 🐱 🦖 🐙 🦋 🐧'.split(' ');
+const PCOL=['#ff8a3d','#8b5cf6','#3d8bfd','#2fbf62','#ff5d6c','#ffb703'];
+const PRAISE=['Bravo !','Super !','Excellent !','Génial !','Bien joué !','Parfait !'];
+const GOALS=[[15,'Tranquille','~5 min'],[30,'Normal','~10 min'],[50,'Sérieux','~15 min'],[80,'Intense','~25 min']];
+
+/* ================= OUTILS ================= */
+const app=document.getElementById('app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const dkey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const starsTxt=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+const itemsOf=u=>u.type==='story'?u.q:(u.p||u.w);
+const KEY='leo-english-v1';
+
+function mk(name,avatar,age,level){return{id:'k'+Math.random().toString(36).slice(2,9),name,avatar,age,level,goal:age<=5?15:30,tested:age<6,prog:{},mistakes:{},stickers:[],days:{},stats:{ans:0,ok:0}}}
+function defData(){return{v:1,pin:null,settings:{accent:'en-GB',rate:.9},profiles:[mk('Ghali','🦁',10,3),mk('Yasmine','🦄',7,2),mk('Ismael','🐻',3,1)]}}
+let data;
+try{data=JSON.parse(localStorage.getItem(KEY))}catch(e){data=null}
+if(!data||!Array.isArray(data.profiles))data=defData();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+save();
+
+const st={screen:'pick',pid:null,view:1,sheet:null,edit:null,editAv:null,confirm:null,pin:{stage:'check',buf:'',first:'',err:''}};
+let S=null,lastScreen='';
+const cur=()=>data.profiles.find(p=>p.id===st.pid);
+const pcol=p=>PCOL[data.profiles.indexOf(p)%PCOL.length];
+const today=p=>p.days[dkey()]||{xp:0,min:0,n:0};
+const met=(p,k)=>{const d=p.days[k];return!!d&&d.xp>=p.goal};
+function streak(p){let n=0;const d=new Date();if(!met(p,dkey(d)))d.setDate(d.getDate()-1);while(met(p,dkey(d))){n++;d.setDate(d.getDate()-1)}return n}
+
+/* ===== Voix (synthèse vocale du navigateur) ===== */
+let voices=[];
+const hasTTS='speechSynthesis' in window;
+function loadV(){try{voices=speechSynthesis.getVoices()||[]}catch(e){}}
+if(hasTTS){loadV();try{speechSynthesis.onvoiceschanged=loadV}catch(e){}}
+function say(t,slow){
+ if(!t)return;
+ if(!hasTTS){toast('La voix n’est pas disponible sur cet appareil');return}
+ try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/___/g,'blank'));const acc=data.settings.accent;
+  const v=voices.find(v=>v.lang.replace('_','-')===acc)||voices.find(v=>/^en/i.test(v.lang));
+  if(v)u.voice=v;u.lang=v?v.lang:acc;let r=data.settings.rate;const p=cur();if(p&&p.age<=5)r*=.85;if(slow)r*=.6;u.rate=r;speechSynthesis.speak(u)}catch(e){}
+}
+let AC;
+function beep(ok){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime;(ok?[660,990]:[330,247]).forEach((f,i)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=ok?'triangle':'sine';o.frequency.value=f;const s=t+i*.12;g.gain.setValueAtTime(.0001,s);g.gain.exponentialRampToValueAtTime(.22,s+.02);g.gain.exponentialRampToValueAtTime(.0001,s+.2);o.connect(g);g.connect(AC.destination);o.start(s);o.stop(s+.22)})}catch(e){}}
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+function confetti(){const set=['⭐','🎉','✨','🦁','🌟','🎈'];for(let i=0;i<34;i++){const s=document.createElement('span');s.className='cf';s.textContent=pick(set);s.style.left=Math.random()*100+'vw';s.style.setProperty('--t',(1.6+Math.random()*1.4)+'s');s.style.animationDelay=Math.random()*.5+'s';document.body.appendChild(s);setTimeout(()=>s.remove(),3600)}}
+
+/* ================= GÉNÉRATION DES EXERCICES ================= */
+const canSpell=it=>/^[a-zA-Z]{2,9}$/.test(it.en);
+function kindsFor(u,L){
+ if(u.type==='sent')return['order','gap','frSent','dictSent'];
+ if(u.type==='pairs')return L>=5?['pairForm','gap','dictSent']:['pairForm','gap'];
+ if(u.type==='story')return['mcq'];
+ if(L===1)return['listen'];
+ let k=L===2?['listen','word2pic','pic2word','spell','dictWord']:L===3?['listen','pic2word','fr2en','spell','dictWord']:['fr2en','listen','spell','pic2word','dictWord'];
+ if(u.noPic)k=k.map(x=>x==='pic2word'||x==='word2pic'?'fr2en':x);
+ return k;
+}
+function genQ(u,L,idx,kind){
+ const items=itemsOf(u),it=items[idx];
+ const q={key:u.id+':'+idx,uid:u.id,L,idx,kind};
+ const nOpt=L===1?3:4;
+ const others=n=>shuffle(items.map((_,i)=>i).filter(i=>i!==idx)).slice(0,n);
+ if(kind==='spell'&&!canSpell(it))kind=q.kind=(u.noPic?'fr2en':(L===2?'word2pic':'pic2word'));
+ const mcOpts=(ids,f)=>{q.opts=ids.map(f);q.ans=ids.indexOf(idx)};
+ switch(kind){
+  case'listen':{const ids=shuffle([idx,...others(nOpt-1)]);q.audio=it.en;q.auto=true;q.prompt=L===1?'Écoute et touche la bonne image':'Écoute et choisis la bonne réponse';mcOpts(ids,i=>u.noPic?{t:items[i].en}:{e:items[i].e});q.reveal=it.en;q.sayAns=it.en;break}
+  case'word2pic':{const ids=shuffle([idx,...others(nOpt-1)]);q.big=it.en;q.prompt='Quelle image correspond à ce mot ?';mcOpts(ids,i=>({e:items[i].e}));q.reveal=it.en+' '+it.e;q.sayAns=it.en;break}
+  case'pic2word':{const ids=shuffle([idx,...others(nOpt-1)]);q.bigE=it.e;q.prompt='Comment dit-on en anglais ?';mcOpts(ids,i=>({t:items[i].en}));q.reveal=it.en;q.sayAns=it.en;break}
+  case'fr2en':{const ids=shuffle([idx,...others(nOpt-1)]);q.big=it.fr;q.prompt='Traduis en anglais';mcOpts(ids,i=>({t:items[i].en}));q.reveal=it.en;q.sayAns=it.en;break}
+  case'spell':{const tg=it.en.toLowerCase();const ex=L>=3?shuffle('aeioulnrstmdp'.split('').filter(c=>!tg.includes(c))).slice(0,2):[];q.tiles=shuffle([...tg.split(''),...ex]);q.target=tg;q.joiner='';q.bigE=u.noPic?'':it.e;q.hint=it.fr;q.audio=it.en;q.auto=true;q.prompt='Écris le mot avec les lettres';q.reveal=it.en;q.sayAns=it.en;break}
+  case'match':{const ids=[idx,...others(3)];q.left=shuffle(ids).map(i=>u.noPic?{t:items[i].fr,id:i}:{e:items[i].e,id:i});q.right=shuffle(ids).map(i=>({t:items[i].en,id:i}));q.prompt='Relie les paires';q.reveal='';break}
+  case'order':{const tk=it.en.replace(/[.!?]$/,'').split(' ');let tl=shuffle(tk);for(let n=0;n<5&&tl.join(' ')===tk.join(' ');n++)tl=shuffle(tk);q.tiles=tl;q.target=tk.join(' ');q.joiner=' ';q.bigE=it.e;q.hint=it.fr;q.audio=it.en;q.auto=true;q.prompt='Remets les mots dans l’ordre';q.reveal=it.en;q.sayAns=it.en;break}
+  case'gap':{
+   if(u.type==='pairs'){q.sentence=it.sent;q.hint=it.fr;const o=[...new Set([it.ans,it.wrong,it.en,items[others(1)[0]].ans])].slice(0,4);const so=shuffle(o);q.opts=so.map(t=>({t}));q.ans=so.indexOf(it.ans);q.reveal=it.sent.replace('___',it.ans);q.sayAns=q.reveal}
+   else{const tk=it.en.replace(/[.!?]$/,'').split(' ');const cand=tk.map((w,i)=>i).filter(i=>tk[i].length>2&&!/^(the|and|are|was|than|with|for)$/i.test(tk[i]));const wi=pick(cand.length?cand:[tk.length-1]);const word=tk[wi];
+    const pool=[...new Set(items.filter((_,i)=>i!==idx).flatMap(x=>x.en.replace(/[.!?]$/,'').split(' ')).filter(w=>w.length>2&&w.toLowerCase()!==word.toLowerCase()))];
+    const so=shuffle([word,...shuffle(pool).slice(0,3)]);q.opts=so.map(t=>({t}));q.ans=so.indexOf(word);
+    q.sentence=tk.map((w,i)=>i===wi?'___':w).join(' ')+it.en.slice(-1);q.bigE=it.e;q.hint=it.fr;q.reveal=it.en;q.sayAns=it.en}
+   q.prompt='Complète la phrase';break}
+  case'frSent':{const ids=shuffle([idx,...others(3)]);q.big=it.en;q.audio=it.en;q.auto=true;q.prompt='Que veut dire cette phrase ?';mcOpts(ids,i=>({t:items[i].fr}));q.reveal=it.fr;q.sayAns=it.en;break}
+  case'pairForm':{const o=[...new Set([it.ans,it.wrong,it.en,items[others(1)[0]].ans])].slice(0,4);const so=shuffle(o);q.big=it.en+' → ?';q.hint=it.fr;q.prompt=u.ask;q.opts=so.map(t=>({t}));q.ans=so.indexOf(it.ans);q.reveal=it.en+' → '+it.ans;q.sayAns=it.en+', '+it.ans;break}
+  case'dictWord':{q.audio=it.en;q.auto=true;q.input=true;q.target=it.en;q.prompt='Dictée : écris le mot que tu entends';if(L<=2&&!u.noPic)q.bigE=it.e;if(L<=3)q.hint=it.fr;q.reveal=it.en;q.sayAns=it.en;break}
+  case'dictSent':{const t=u.type==='pairs'?it.sent.replace('___',it.ans):u.type==='story'?u.s[idx][0]:it.en;q.audio=t;q.auto=true;q.input=true;q.target=t;q.prompt='Dictée : écris la phrase que tu entends';if(L<=4&&u.type!=='pairs')q.hint=u.type==='story'?u.s[idx][1]:it.fr;q.reveal=t;q.sayAns=t;if(u.type==='story'){q.noMistake=true;q.key=u.id+':s'+idx}break}
+  case'mcq':{const so=shuffle(it[1].map((t,i)=>i));q.big=it[0];q.audio=it[0];q.auto=true;q.prompt='Réponds à la question';q.opts=so.map(i=>({t:it[1][i]}));q.ans=so.indexOf(it[2]);q.reveal=it[1][it[2]];q.sayAns=it[1][it[2]];break}
+ }
+ q.long=!!q.opts&&q.opts.some(o=>o.t&&o.t.length>14);
+ if(L===1&&q.audio)q.auto=true;
+ return q;
+}
+function buildSession(u,L,mode){
+ const items=itemsOf(u),kinds=kindsFor(u,L);
+ const n=u.type==='story'?items.length:L===1?(mode==='challenge'?8:6):(mode==='challenge'?10:8);
+ const order=[];let pool=[];
+ while(order.length<n){if(!pool.length)pool=shuffle(items.map((_,i)=>i));order.push(pool.pop())}
+ const ks=shuffle(order.map((_,i)=>kinds[i%kinds.length]));
+ const qs=order.map((idx,i)=>genQ(u,L,idx,ks[i]));
+ if(u.type==='vocab'&&L>=2&&mode==='practice'&&items.length>=4)qs.splice(Math.min(3,qs.length),0,genQ(u,L,order[0],'match'));
+ return qs;
+}
+const dictIdx=u=>(u.type==='story'?u.s:itemsOf(u)).map((_,i)=>i);
+const genDict=(u,L,i)=>genQ(u,L,i,u.type==='vocab'?'dictWord':'dictSent');
+function buildDict(u,L,n){return shuffle(dictIdx(u)).slice(0,n).map(i=>genDict(u,L,i))}
+function buildDailyDict(p){
+ const pool=[];LEVELS.filter(l=>l.n>=2&&l.n<=p.level).forEach(l=>l.units.forEach(u=>{if((p.prog[u.id]||{}).learn)dictIdx(u).forEach(i=>pool.push([u,l.n,i]))}));
+ const cur=pool.filter(x=>x[1]===p.level);return shuffle(cur.length>=5?cur:pool).slice(0,5).map(([u,L,i])=>genDict(u,L,i));
+}
+const norm=t=>t.toLowerCase().replace(/[’‘`]/g,"'").replace(/[.,!?;:"«»]/g,'').replace(/\s+/g,' ').trim();
+function lcsMask(a,b){const n=a.length,m=b.length,d=Array.from({length:n+1},()=>new Array(m+1).fill(0));
+ for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)d[i][j]=a[i]===b[j]?d[i+1][j+1]+1:Math.max(d[i+1][j],d[i][j+1]);
+ const mask=new Array(n).fill(false);let i=0,j=0;while(i<n&&j<m){if(a[i]===b[j]){mask[i]=true;i++;j++}else if(d[i+1][j]>=d[i][j+1])i++;else j++}return mask}
+function buildReview(p){
+ const keys=Object.entries(p.mistakes).filter(([k])=>UNIT[k.split(':')[0]]).sort((a,b)=>a[1].box-b[1].box||a[1].t-b[1].t).slice(0,10);
+ return keys.map(([k])=>{const[uid,i]=k.split(':');const{u,L}=UNIT[uid];const ks=kindsFor(u,L).filter(x=>x!=='match');return genQ(u,L,+i,pick(ks))});
+}
+function buildTest(){
+ const plan={1:['listen','listen','listen'],2:['word2pic','pic2word','listen'],3:['fr2en','pic2word','spell']};const qs=[];
+ for(let L=1;L<=LEVELS.length;L++)(plan[L]||['pairForm','gap','fr2en']).forEach(k=>{const us=LEVELS[L-1].units.filter(u=>(k==='pairForm'||k==='gap')?u.type==='pairs':(u.type==='vocab'&&!(u.noPic&&k==='pic2word')));const u=pick(us);const q=genQ(u,L,Math.floor(Math.random()*itemsOf(u).length),k);q.tl=L;qs.push(q)});
+ return qs;
+}
+function nextStep(p){
+ const us=LEVELS[p.level-1].units;
+ for(const u of us){const pr=p.prog[u.id]||{};if(!pr.learn)return{u,step:'learn'};if(!pr.practice)return{u,step:'practice'};if(!(pr.stars>=1))return{u,step:'challenge'}}
+ const low=us.filter(u=>(p.prog[u.id].stars||0)<3);
+ return low.length?{u:low[0],step:'challenge'}:null;
+}
+const STEPN={learn:'Découvrir',practice:'S’entraîner',challenge:'Défi'};
+
+/* ================= ÉCRANS ================= */
+function pickView(){
+ return `<div class="brand"><span class="logo">🦁</span><div><b>Leo English</b><small>Apprends l’anglais en t’amusant</small></div></div>
+ <div class="hello"><div><b>Hello! Qui joue aujourd’hui ?</b><span>Choisis ton profil</span></div><span class="big">🦁</span></div>
+ <div class="kids">${data.profiles.map(p=>{const t=today(p);return `<button class="kid" data-a="choose" data-id="${p.id}" style="--c:${pcol(p)}"><span class="av">${p.avatar}</span><b>${esc(p.name)}</b><small>Niveau ${p.level} · ${LEVELS[p.level-1].name} (${LEVELS[p.level-1].cls})</small><span class="mini">🔥 ${streak(p)} j · ⭐ ${t.xp}/${p.goal} XP aujourd’hui ${met(p,dkey())?'✅':''}</span></button>`}).join('')}</div>
+ <div style="text-align:center;margin-top:18px"><button class="link" data-a="parent">🔒 Espace parents</button></div>
+ <p class="foot">Leo English · Développé par AEK</p>`;
+}
+function weekView(p){
+ const d=new Date();d.setDate(d.getDate()-((d.getDay()+6)%7));const tk=dkey();
+ return '<div class="week">'+'LMMJVSD'.split('').map((l,i)=>{const k=dkey(d);d.setDate(d.getDate()+1);return `<div class="wd ${met(p,k)?'met':''} ${k===tk?'today':''}">${l}<i>${met(p,k)?'☀':''}</i></div>`}).join('')+'</div>';
+}
+function homeView(p){
+ const t=today(p),pct=Math.min(100,Math.round(t.xp/p.goal*100)),ns=nextStep(p),v=st.view,lv=LEVELS[v-1];
+ const nRev=Object.keys(p.mistakes).length;
+ const msg=t.xp>=p.goal?'Objectif atteint ! Tu peux continuer pour le plaisir.':t.xp?`Encore ${p.goal-t.xp} XP pour ton autocollant du jour.`:'Fais une activité pour remplir ton soleil.';
+ let h=`<div class="top"><button class="x" data-a="pick" aria-label="Changer de joueur">←</button><div class="who"><span class="av" style="--c:${pcol(p)}">${p.avatar}</span>${esc(p.name)}</div><span class="chip" title="Jours d’affilée">🔥 ${streak(p)}</span><button class="chip" data-a="stickers" aria-label="Mes autocollants">🎁 ${p.stickers.length}</button></div>
+ <div class="card daily"><div class="ring" style="--p:${pct}"><span><div>${t.xp}<small>/${p.goal} XP</small></div></span></div><div><b>Objectif du jour</b><span class="msg">${msg}</span>${weekView(p)}</div></div>`;
+ if(!p.tested&&p.age>=6)h+=`<div class="banner"><span>🧭</span><div><b>Trouve ton niveau !</b>Quelques questions pour savoir par où commencer.</div><button class="btn sun wide" data-a="test">Passer le test de niveau</button></div>`;
+ h+=`<div class="cta">${ns?`<button class="btn wide" data-a="go">▶ ${STEPN[ns.step]} · ${esc(ns.u.t)}</button>`:`<div class="card" style="text-align:center"><b>Bravo, tout le niveau a 3 étoiles !</b></div>`}
+ ${p.level>=2?`<button class="btn sky wide" data-a="dailyDict">✍️ Dictée du jour${t.dict?' · faite ✔':''}</button>`:''}
+ ${nRev?`<button class="btn grape wide" data-a="review">🔁 Révision : ${nRev} ${nRev>1?'mots':'mot'} à revoir</button>`:''}</div>
+ <div class="tabs">${LEVELS.map(l=>`<button class="tab ${l.n===v?'on':''}" style="--lc:${l.c}" data-a="lvl" data-n="${l.n}" ${l.n>p.level?'disabled':''}>${l.n>p.level?'🔒 ':''}Niveau ${l.n}</button>`).join('')}</div>
+ <div class="lvhead" style="--lc:${lv.c}"><b>${lv.name} · ${lv.fr}</b><small>${lv.cls} · ${lv.age} · ${lv.cefr}</small></div>
+ <div class="path" style="--lc:${lv.c}">${lv.units.map((u,k)=>{const pr=p.prog[u.id]||{},s=pr.stars||0;const open=v<p.level||k===0||((p.prog[lv.units[k-1].id]||{}).stars||0)>=1;const locked=v>p.level||!open;const isCur=ns&&ns.u.id===u.id&&v===p.level;
+  return `<div class="nodewrap" style="--off:${[0,1,0,-1][k%4]}"><button class="node ${locked?'lock':''} ${s>=1?'done':''} ${isCur?'cur':''}" data-a="unit" data-uid="${u.id}" ${locked?'disabled':''} aria-label="${esc(u.t)}">${locked?'🔒':u.i}</button><div class="nl"><b>${esc(u.t)}</b><small>${esc(u.fr)}</small><span class="stars">${starsTxt(s)}</span></div></div>`}).join('')}</div>`;
+ if(st.sheet)h+=sheetView(p,st.sheet);
+ return h;
+}
+function sheetView(p,uid){
+ const{u,L}=UNIT[uid],pr=p.prog[uid]||{};
+ const steps=[['learn','👀','Découvrir',u.type==='story'?'Écoute et lis l’histoire':'Écoute et apprends',true,!!pr.learn],['practice','✏️','S’entraîner','Exercices sans pression',!!pr.learn,!!pr.practice],['challenge','🏆','Défi','Gagne jusqu’à 3 étoiles',!!pr.practice,(pr.stars||0)>=1]];
+ if(L>=2)steps.push(['dictee','✍️','Dictée',u.type==='vocab'?'Écris les mots que tu entends':'Écris les phrases que tu entends',!!pr.learn,(pr.dict||0)>=80]);
+ const nx=steps.find(s=>s[4]&&!s[5]);
+ return `<div class="ov" data-a="closeSheet"></div><div class="sheet" role="dialog" aria-label="${esc(u.t)}"><div class="sh"><span class="si">${u.i}</span><div><b>${esc(u.t)}</b><small>${esc(u.fr)} · ${itemsOf(u).length} ${u.type==='story'?'questions':'éléments'}</small></div><button class="x" data-a="closeSheet" aria-label="Fermer">✕</button></div>
+ ${steps.map(([s,ic,t,d,open,done])=>`<button class="step ${done?'done':''} ${nx&&nx[0]===s?'next':''}" data-a="step" data-s="${s}" data-uid="${uid}" ${open?'':'disabled'}><span class="sic">${open?ic:'🔒'}</span><span><b>${t}</b><small>${d}</small></span><span class="chk">${s==='challenge'?`<span class="stars">${starsTxt(pr.stars||0)}</span>`:s==='dictee'?(pr.dict!=null?pr.dict+'%':''):done?'✔':''}</span></button>`).join('')}
+ <button class="btn sky wide" data-a="words" data-uid="${uid}">🔊 ${u.type==='story'?'Écouter l’histoire':'Écouter tous les mots'}</button></div>`;
+}
+function wordsView(){
+ const u=UNIT[st.wuid].u;
+ const rows=u.type==='story'?u.s.map(x=>({en:x[0],fr:x[1],e:''})):u.type==='pairs'?u.p.map(x=>({en:x.en+' → '+x.ans,say:x.en+', '+x.ans,fr:x.fr,e:''})):u.w.map(x=>({en:x.en,fr:x.fr,e:u.noPic?'':x.e}));
+ return `<div class="pbar"><button class="x" data-a="wback" aria-label="Retour">←</button><b style="flex:1">${u.i} ${esc(u.t)} · prononciation</b></div>
+ <p class="note">Touche 🔊 pour écouter, 🐢 pour écouter lentement, puis répète à voix haute !</p>
+ <div class="wlist">${rows.map((r,i)=>`<div class="wrow">${r.e?`<span class="we">${r.e}</span>`:''}<div><b>${esc(r.en)}</b><small>${esc(r.fr)}</small></div><button class="spk" data-a="wsay" data-i="${i}" aria-label="Écouter">🔊</button><button class="spk slow" data-a="wslow" data-i="${i}" aria-label="Écouter lentement">🐢</button></div>`).join('')}</div>
+ <button class="btn sky wide" style="margin-top:16px" data-a="wall">▶ Tout écouter</button>`;
+}
+function wordText(i){const u=UNIT[st.wuid].u;if(u.type==='story')return u.s[i][0];if(u.type==='pairs')return u.p[i].en+', '+u.p[i].ans;return u.w[i].en}
+function learnView(){
+ const u=S.u;
+ if(u.type==='story')return `<div class="pbar"><button class="x" data-a="quit" aria-label="Quitter">✕</button><b style="flex:1">${esc(u.t)}</b></div>
+  <div class="story card">${u.s.map((s,i)=>`<div class="row"><button class="say" data-a="sayi" data-i="${i}" aria-label="Écouter">🔊</button><div><div class="en">${esc(s[0])}</div>${S.showFr?`<div class="fr">${esc(s[1])}</div>`:''}</div></div>`).join('')}</div>
+  <div class="cta"><button class="btn sky wide" data-a="sayall">🔊 Écouter toute l’histoire</button><button class="btn ghost wide" data-a="togfr">${S.showFr?'Cacher':'Voir'} la traduction</button><button class="btn green wide" data-a="ldone">J’ai lu l’histoire ✔</button></div>`;
+ const items=itemsOf(u),it=items[S.c],last=S.c===items.length-1;
+ const inner=u.type==='pairs'?`<div class="lw">${esc(it.en)} → ${esc(it.ans)}</div><div class="lf">${esc(it.fr)}</div><div class="lex">${esc(it.sent.replace('___',it.ans))}</div>`:`${u.noPic?'':`<div class="bigE">${it.e}</div>`}<div class="lw">${esc(it.en)}</div><div class="lf">${esc(it.fr)}</div>`;
+ return `<div class="pbar"><button class="x" data-a="quit" aria-label="Quitter">✕</button><div class="prog"><i style="width:${Math.round((S.c+1)/items.length*100)}%"></i></div><span class="mtag">Découvrir</span></div>
+ <div class="card lcard">${inner}<div class="aud small"><button class="spk" data-a="sayl" aria-label="Écouter">🔊</button><button class="spk slow" data-a="sayls" aria-label="Écouter lentement">🐢</button></div></div>
+ <div class="lnav"><button class="btn ghost" data-a="lprev" ${S.c?'':'disabled'}>←</button><span class="count">${S.c+1} / ${items.length}</span>${last?`<button class="btn green" data-a="ldone">J’ai fini ✔</button>`:`<button class="btn" data-a="lnext">Suivant →</button>`}</div>`;
+}
+const MODEN={dictee:'Dictée',practice:'Entraînement',challenge:'Défi',review:'Révision',test:'Test de niveau'};
+function playView(){
+ const q=S.qs[S.i],pct=Math.round(S.i/S.qs.length*100);
+ const aud=(small)=>q.audio?`<div class="aud ${small?'small':''}"><button class="spk" data-a="say" aria-label="Écouter">🔊</button><button class="spk slow" data-a="slow" aria-label="Écouter lentement">🐢</button></div>`:'';
+ let b=`<p class="qp">${esc(q.prompt)}</p>`;
+ if(q.kind==='match'){
+  b+=`<div class="match"><div>${q.left.map((o,i)=>{const ok=S.matched.includes(o.id);return `<button class="mt ${ok?'ok':''} ${S.msel===i?'sel':''}" data-a="ml" data-i="${i}" ${ok||S.answered?'disabled':''}>${o.e?`<span class="oe">${o.e}</span>`:esc(o.t)}</button>`}).join('')}</div><div>${q.right.map((o,i)=>{const ok=S.matched.includes(o.id);return `<button class="mt ${ok?'ok':''} ${S.mbad===i?'shake':''}" data-a="mr" data-i="${i}" ${ok||S.answered?'disabled':''}>${esc(o.t)}</button>`}).join('')}</div></div>`;
+ }else if(q.input){
+  b+=(q.bigE?`<div class="bigE">${q.bigE}</div>`:'')+aud(false)+(q.hint?`<div class="hint">${esc(q.hint)}</div>`:'');
+  b+=`<input id="dict" class="dict" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="Écris ici…" aria-label="Ta réponse" value="${esc(S.typed)}" ${S.answered?'disabled':''}>`;
+  b+=S.answered?`<div class="corr">${S.dmask.map((ok,i)=>`<span class="${ok?'wo':'wb'}">${esc(S.dwords[i])}</span>`).join(' ')}</div>`:`<button class="btn green wide" style="margin-top:14px" data-a="checkDict">Vérifier</button>`;
+ }else if(q.tiles){
+  b+=(q.bigE?`<div class="bigE">${q.bigE}</div>`:'')+aud(true)+(q.hint?`<div class="hint">${esc(q.hint)}</div>`:'');
+  const line=S.build.map((ti,pos)=>`<button class="tile in" data-a="untile" data-i="${pos}" ${S.answered?'disabled':''}>${esc(q.tiles[ti])}</button>`).join('');
+  b+=`<div class="line">${line||`<span class="ph">Touche les ${q.kind==='spell'?'lettres':'mots'} ci-dessous</span>`}</div><div class="bank">${q.tiles.map((t,i)=>{const u=S.build.includes(i);return `<button class="tile ${u?'used':''}" data-a="tile" data-i="${i}" ${u||S.answered?'disabled':''}>${esc(t)}</button>`}).join('')}</div>`;
+ }else{
+  if(q.kind==='listen')b+=aud(false);
+  else{if(q.bigE)b+=`<div class="bigE">${q.bigE}</div>`;if(q.big)b+=`<div class="big">${esc(q.big)}</div>`;if(q.audio)b+=aud(true)}
+  if(q.sentence)b+=`<div class="sent">${esc(q.sentence).replace('___','<span class="blank"></span>')}</div>`;
+  if(q.hint)b+=`<div class="hint">${esc(q.hint)}</div>`;
+  const pic=q.opts[0].e!==undefined;
+  b+=`<div class="opts ${pic?'pics':'words'} n${q.opts.length} ${q.long?'long':''}">${q.opts.map((o,i)=>{let c='opt';if(S.answered){if(i===q.ans)c+=' good';else if(i===S.chosen)c+=' bad';else c+=' dim'}return `<button class="${c}" data-a="opt" data-i="${i}" ${S.answered?'disabled':''}>${pic?`<span class="oe">${o.e}</span>`:esc(o.t)}</button>`}).join('')}</div>`;
+ }
+ let f='';
+ if(S.answered){const ok=S.ok;let txt=ok?'':q.input?`<span>${S.dmask.filter(Boolean).length}/${S.dwords.length} mots justes. Bonne réponse : <b>${esc(q.reveal)}</b></span>`:(q.kind==='match'?`<span>${S.merr} erreurs : on retentera ces mots.</span>`:`<span>Bonne réponse : <b>${esc(q.reveal)}</b></span>`);
+  f=`<div class="fb ${ok?'ok':'no'}"><div class="fbt"><b>${ok?S.praise:'Presque !'}</b>${txt}</div>${q.sayAns?`<button class="spk slow" data-a="sayans" aria-label="Réécouter la bonne réponse">🔊</button>`:''}<button class="btn ${ok?'green':'red'}" data-a="next">Continuer</button></div>`}
+ else if(q.tiles){const ready=S.build.length===(q.kind==='spell'?q.target.length:q.tiles.length);f=`<div class="fb"><button class="btn green wide" data-a="check" ${ready?'':'disabled'}>Vérifier</button></div>`}
+ return `<div class="play"><div class="pbar"><button class="x" data-a="quit" aria-label="Quitter">✕</button><div class="prog"><i style="width:${pct}%"></i></div><span class="mtag">${MODEN[S.mode]}</span></div>${b}</div>${f}`;
+}
+function resultView(){
+ const r=S.res;
+ if(S.mode==='test'){
+  return `<div class="result"><div class="rbig">🧭</div><h1>Ton niveau : ${r.rec} · ${LEVELS[r.rec-1].name}</h1><p class="note">${esc(LEVELS[r.rec-1].fr)} · ${LEVELS[r.rec-1].cls} · ${LEVELS[r.rec-1].cefr}</p>
+  <div class="card tres">${LEVELS.map(l=>{const n=r.by[l.n]||0,done=l.n<=r.maxL;return `<div class="bar"><span>Niveau ${l.n}</span><div class="tr"><i class="${n>=2?'met':''}" style="width:${n/3*100}%"></i></div><span>${done?n+'/3':'–'}</span></div>`}).join('')}</div>
+  <button class="btn wide" data-a="home">C’est parti !</button></div>`;
+ }
+ const top=S.mode==='challenge'?`<div class="rbig">${starsTxt(r.stars)}</div>`:`<div class="rbig">🎉</div>`;
+ const title=S.mode==='challenge'?['Encore un petit effort, réessaie le défi !','Bien joué !','Très bien !','Parfait !'][r.stars]:S.mode==='review'?'Révision terminée !':S.mode==='dictee'?'Dictée terminée !':'Entraînement terminé !';
+ return `<div class="result">${top}<h1>${title}</h1>
+ <div class="stats3"><div><b>+${r.xp}</b><small>XP</small></div><div><b>${r.acc}%</b><small>réussi du premier coup</small></div><div><b>${r.min}</b><small>min</small></div></div>
+ ${r.sticker?`<div class="stk">Objectif du jour atteint ! Nouvel autocollant :<span>${r.sticker}</span></div>`:''}
+ ${r.levelUp?`<div class="stk">Niveau débloqué : ${LEVELS[r.levelUp-1].name} ! 🚀</div>`:''}
+ <button class="btn wide" data-a="home">Continuer</button></div>`;
+}
+function testIntroView(p){
+ return `<div class="pbar"><button class="x" data-a="home" aria-label="Retour">←</button></div><div class="result"><div class="rbig">🧭</div><h1>Test de niveau</h1>
+ <p>Jusqu’à 18 questions, de plus en plus difficiles. Le test s’arrête tout seul quand ça devient trop dur. Pas de stress, ${esc(p.name)} : si tu ne sais pas, choisis au hasard !</p>
+ <p class="note">Le résultat place ${esc(p.name)} au bon niveau. Les niveaux plus faciles restent ouverts pour réviser.</p>
+ <button class="btn sun wide" data-a="teststart">Commencer le test</button></div>`;
+}
+function stickersView(p){
+ return `<div class="pbar"><button class="x" data-a="home" aria-label="Retour">←</button><b style="flex:1">Mes autocollants</b><span class="chip">${p.stickers.length}/${STICKERS.length}</span></div>
+ <p class="note">Un nouvel autocollant chaque jour où tu atteins ton objectif, et un bonus à chaque niveau débloqué.</p>
+ <div class="album">${STICKERS.map(s=>`<span class="${p.stickers.includes(s)?'':'no'}">${p.stickers.includes(s)?s:'?'}</span>`).join('')}</div>`;
+}
+function gateView(){
+ const g=st.pin,title=g.stage==='new'?'Choisis un code parent (4 chiffres)':g.stage==='confirm'?'Confirme le code':'Code parent';
+ return `<div class="pin"><div class="pbar"><button class="x" data-a="pick" aria-label="Retour">←</button></div><div class="rbig" style="font-size:52px">🔒</div><h1>${title}</h1>
+ <div class="dots">${[0,1,2,3].map(i=>`<i class="${i<g.buf.length?'f':''}"></i>`).join('')}</div><p class="err">${esc(g.err)}</p>
+ <div class="pad">${[1,2,3,4,5,6,7,8,9].map(d=>`<button data-a="pk" data-d="${d}">${d}</button>`).join('')}<button data-a="pdel" aria-label="Effacer">⌫</button><button data-a="pk" data-d="0">0</button><button data-a="pick" aria-label="Annuler">✕</button></div></div>`;
+}
+function parentView(){
+ const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d)}
+ const se=data.settings;
+ let h=`<div class="top"><button class="x" data-a="pick" aria-label="Fermer">←</button><div class="who">Espace parents</div><button class="btn ghost sm" data-a="pick">🔒 Verrouiller</button></div>
+ <p class="note">Suivi quotidien de chaque enfant : objectif du jour, régularité, précision et mots à retravailler.</p><div class="pgrid">`;
+ data.profiles.forEach(p=>{
+  const t=today(p),lv=LEVELS[p.level-1],done=lv.units.filter(u=>((p.prog[u.id]||{}).stars||0)>=1).length;
+  const words=LEVELS.flatMap(l=>l.units).filter(u=>(p.prog[u.id]||{}).learn&&u.type!=='story').reduce((a,u)=>a+itemsOf(u).length,0);
+  const acc=p.stats.ans?Math.round(p.stats.ok/p.stats.ans*100)+'%':'–';
+  const mx=Math.max(p.goal,...days.map(d=>(p.days[dkey(d)]||{}).xp||0));
+  const rev=Object.keys(p.mistakes).filter(k=>UNIT[k.split(':')[0]]).map(k=>{const[uid,i]=k.split(':');const it=itemsOf(UNIT[uid].u)[+i];return Array.isArray(it)?it[0]:it.en});
+  h+=`<div class="card"><div class="phead"><span class="av" style="--c:${pcol(p)}">${p.avatar}</span><div><b>${esc(p.name)} · ${p.age} ans</b><small>Niveau ${p.level} ${lv.name} · ${lv.cls} (${lv.cefr})${p.tested?'':' · test de niveau non passé'}</small></div></div>
+  <div class="kpis"><div class="kpi"><b>${t.xp}/${p.goal}</b><small>XP aujourd’hui ${met(p,dkey())?'✅':''}</small></div><div class="kpi"><b>${t.min} min</b><small>${t.n} activité${t.n>1?'s':''} aujourd’hui</small></div><div class="kpi"><b>🔥 ${streak(p)}</b><small>jours d’affilée</small></div><div class="kpi"><b>${acc}</b><small>réponses justes</small></div></div>
+  <div class="sub">7 derniers jours</div><div class="bars">${days.map(d=>{const x=p.days[dkey(d)]||{xp:0,min:0};return `<div class="bar"><span>${d.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric'})}</span><div class="tr"><i class="${x.xp>=p.goal?'met':''}" style="width:${Math.round(x.xp/mx*100)}%"></i></div><span>${x.xp} XP · ${x.min}′</span></div>`}).join('')}</div>
+  <div class="note">Dictée : ${p.stats.dw?Math.round(p.stats.dok/p.stats.dw*100)+'% des mots bien écrits ('+p.stats.dw+' mots dictés)':'pas encore commencée'}${t.dict?' · dictée du jour faite ✔':''}</div>
+  <div class="note">Niveau en cours : ${done}/${lv.units.length} unités validées · ${words} mots et phrases découverts · ${p.stickers.length} autocollants</div>
+  <div class="sub">À retravailler (${rev.length})</div><div class="chips">${rev.length?rev.slice(0,14).map(w=>`<span class="wchip">${esc(w)}</span>`).join(''):'<span class="note">Rien pour l’instant 👍</span>'}</div>
+  <div class="acts"><button class="btn sky sm" data-a="edit" data-id="${p.id}">Modifier</button><button class="btn sun sm" data-a="retest" data-id="${p.id}">Repasser le test</button><button class="btn ${st.confirm==='r'+p.id?'red':'ghost'} sm" data-a="reset" data-id="${p.id}">${st.confirm==='r'+p.id?'Confirmer la remise à zéro':'Remettre à zéro'}</button></div></div>`;
+ });
+ h+=`<button class="btn green wide" data-a="add">+ Ajouter un enfant</button>
+ <div class="card"><div class="sub" style="margin-top:0">Voix anglaise</div><div class="seg"><button class="${se.accent==='en-GB'?'on':''}" data-a="acc" data-v="en-GB">🇬🇧 Britannique</button><button class="${se.accent==='en-US'?'on':''}" data-a="acc" data-v="en-US">🇺🇸 Américaine</button><button data-a="testvoice">🔊 Tester</button></div>
+ <div class="sub">Vitesse</div><div class="seg">${[[.75,'Lente'],[.9,'Normale'],[1,'Rapide']].map(([r,l])=>`<button class="${se.rate===r?'on':''}" data-a="rate" data-v="${r}">${l}</button>`).join('')}</div>
+ <p class="note">La voix vient du téléphone. Si elle est absente, installez une voix anglaise dans les réglages (Accessibilité ou Synthèse vocale). La voix est ralentie automatiquement pour les moins de 6 ans.</p>
+ <div class="acts"><button class="btn ghost sm" data-a="newpin">Changer le code parent</button></div></div>
+ <p class="note">Les données restent sur cet appareil (pas de compte, pas de publicité).</p></div><p class="foot">Leo English · Développé par AEK</p>`;
+ return h;
+}
+function editView(){
+ const isNew=st.edit==='new',p=isNew?{name:'',age:6,goal:30,level:2}:data.profiles.find(x=>x.id===st.edit);
+ return `<div class="top"><button class="x" data-a="parentBack" aria-label="Retour">←</button><div class="who">${isNew?'Nouvel enfant':'Modifier '+esc(p.name)}</div></div>
+ <form class="form card" id="ef" style="margin-top:14px"><label>Prénom<input id="f-name" maxlength="20" value="${esc(p.name)}" autocomplete="off"></label>
+ <label>Âge<input id="f-age" type="number" min="2" max="16" value="${p.age}"></label>
+ <div><b>Avatar</b><div class="avs">${AVATARS.map(a=>`<button type="button" class="avb ${a===st.editAv?'on':''}" data-a="av" data-v="${a}">${a}</button>`).join('')}</div></div>
+ <label>Objectif quotidien<select id="f-goal">${GOALS.map(([g,l,m])=>`<option value="${g}" ${p.goal===g?'selected':''}>${l} · ${g} XP (${m})</option>`).join('')}</select></label>
+ <label>Niveau<select id="f-level">${LEVELS.map(l=>`<option value="${l.n}" ${p.level===l.n?'selected':''}>${l.n} · ${l.name} · ${l.cls} (${l.age})</option>`).join('')}</select></label>
+ <button class="btn green wide" type="submit">Enregistrer</button>
+ ${isNew?'':`<button type="button" class="btn ${st.confirm==='d'+p.id?'red':'ghost'} wide" data-a="del">${st.confirm==='d'+p.id?'Confirmer la suppression':'Supprimer ce profil'}</button>`}</form>`;
+}
+
+function render(){
+ const p=cur();let h='';
+ switch(st.screen){case'pick':h=pickView();break;case'home':h=homeView(p);break;case'learn':h=learnView();break;case'play':h=playView();break;case'result':h=resultView();break;case'testIntro':h=testIntroView(p);break;case'stickers':h=stickersView(p);break;case'gate':h=gateView();break;case'parent':h=parentView();break;case'edit':h=editView();break;case'words':h=wordsView();break}
+ app.innerHTML=h;
+ if(st.screen==='play'&&S&&!S.answered){const f=document.getElementById('dict');if(f)try{f.focus({preventScroll:true})}catch(e){}}
+ if(st.screen!==lastScreen){window.scrollTo(0,0);lastScreen=st.screen}
+}
+
+/* ================= LOGIQUE ================= */
+function startStep(uid,step){
+ const{u,L}=UNIT[uid];st.sheet=null;
+ S={u,L,mode:step,start:Date.now(),c:0,showFr:false};
+ if(step==='learn'){st.screen='learn';render();sayLearn()}
+ else if(step==='dictee'){S.qs=buildDict(u,L,6);initRun()}
+ else{S.qs=buildSession(u,L,step);initRun()}
+}
+function sayLearn(slow){const u=S.u;if(u.type==='story')return;const it=itemsOf(u)[S.c];say(u.type==='pairs'?`${it.en}... ${it.ans}. ${it.sent.replace('___',it.ans)}`:it.en,slow)}
+function initRun(){Object.assign(S,{i:0,first:0,total:S.qs.length,by:{},xp:0,dw:0,dok:0,start:Date.now()});resetQ();st.screen='play';render();autoSay()}
+function resetQ(){Object.assign(S,{typed:'',dwords:[],dmask:[],answered:false,ok:false,chosen:-1,build:[],msel:null,matched:[],merr:0,mbad:null})}
+function autoSay(){const q=S.qs[S.i];if(q&&q.auto)setTimeout(()=>say(q.audio),350)}
+function answer(ok){
+ const p=cur(),q=S.qs[S.i];
+ S.answered=true;S.ok=ok;S.praise=pick(PRAISE);beep(ok);setTimeout(()=>say(q.sayAns),280);
+ if(!q.retry){if(ok){S.first++;S.xp+=2;if(q.tl)S.by[q.tl]=(S.by[q.tl]||0)+1}}
+ if(S.mode!=='test'&&q.kind!=='match'&&!q.noMistake){
+  if(!ok)p.mistakes[q.key]={box:0,t:Date.now()};
+  else if(S.mode==='review'&&p.mistakes[q.key]){p.mistakes[q.key].box++;p.mistakes[q.key].t=Date.now();if(p.mistakes[q.key].box>=2)delete p.mistakes[q.key]}
+ }
+ if(!ok&&q.kind==='match')q.left.forEach(o=>{p.mistakes[q.uid+':'+o.id]=p.mistakes[q.uid+':'+o.id]||{box:0,t:Date.now()}});
+ if(!ok&&S.mode==='practice'&&!q.retry){const{u,L}=UNIT[q.uid];const nq=genQ(u,L,q.idx,q.kind);nq.retry=true;S.qs.push(nq)}
+ save();render();
+}
+function addXP(p,xp,min){
+ const k=dkey(),d=p.days[k]||(p.days[k]={xp:0,min:0,n:0}),before=d.xp;d.xp+=xp;d.min+=min;d.n++;
+ if(before<p.goal&&d.xp>=p.goal)return giveSticker(p);
+ return null;
+}
+function giveSticker(p){const left=STICKERS.filter(s=>!p.stickers.includes(s));if(!left.length)return null;const s=pick(left);p.stickers.push(s);return s}
+function finish(){
+ const p=cur(),min=Math.max(1,Math.round((Date.now()-S.start)/60000));
+ if(S.mode==='test')S.total=S.i;
+ const acc=Math.round(S.first/S.total*100);
+ let xp=S.xp+5+(acc===100?5:0);const r={acc,min,xp};
+ p.stats.ans+=S.total;p.stats.ok+=S.first;p.stats.dw=(p.stats.dw||0)+S.dw;p.stats.dok=(p.stats.dok||0)+S.dok;
+ if(S.mode==='test'){
+  S.total=S.i;r.maxL=S.qs[S.i-1].tl;r.acc=Math.round(S.first/S.total*100);
+  let rec=1;for(let L=1;L<=LEVELS.length;L++){if((S.by[L]||0)>=2)rec=L;else break}
+  p.level=rec;p.tested=true;st.view=rec;r.rec=rec;r.by=S.by;
+ }else if(S.mode==='dictee'){if(S.u){const pr=p.prog[S.u.id]||(p.prog[S.u.id]={});pr.dict=Math.max(pr.dict||0,acc)}
+ }else if(S.u){
+  const pr=p.prog[S.u.id]||(p.prog[S.u.id]={});
+  if(S.mode==='practice')pr.practice=true;
+  if(S.mode==='challenge'){r.stars=acc>=90?3:acc>=70?2:acc>=50?1:0;pr.stars=Math.max(pr.stars||0,r.stars);
+   const lv=LEVELS[p.level-1];if(S.L===p.level&&p.level<LEVELS.length&&lv.units.every(u=>((p.prog[u.id]||{}).stars||0)>=1)){p.level++;r.levelUp=p.level;st.view=p.level;giveSticker(p)}}
+ }
+ r.sticker=addXP(p,xp,min);if(S.daily)p.days[dkey()].dict=true;
+ S.res=r;save();st.screen='result';render();
+ if(r.sticker||r.levelUp||r.stars>=2||r.acc>=80)confetti();
+}
+function check(){const q=S.qs[S.i];const built=S.build.map(i=>q.tiles[i]).join(q.joiner);answer(built.toLowerCase()===q.target.toLowerCase())}
+
+function act(a,ds){
+ const p=cur();
+ switch(a){
+  case'choose':st.pid=ds.id;st.view=cur().level;st.screen='home';st.sheet=null;render();break;
+  case'pick':st.screen='pick';st.pid=null;st.confirm=null;render();break;
+  case'home':st.screen='home';st.sheet=null;render();break;
+  case'lvl':st.view=+ds.n;render();break;
+  case'unit':st.sheet=ds.uid;render();break;
+  case'closeSheet':st.sheet=null;render();break;
+  case'step':startStep(ds.uid,ds.s);break;
+  case'go':{const ns=nextStep(p);if(ns){st.view=p.level;startStep(ns.u.id,ns.step)}break}
+  case'review':{const qs=buildReview(p);if(!qs.length){toast('Rien à réviser 👍');break}S={mode:'review',qs,u:null};initRun();break}
+  case'test':st.screen='testIntro';render();break;
+  case'teststart':S={mode:'test',qs:buildTest(),u:null};initRun();break;
+  case'stickers':st.screen='stickers';render();break;
+  case'quit':st.screen='home';if(S&&S.u)st.sheet=S.u.id;render();break;
+  /* découvrir */
+  case'sayl':sayLearn();break;case'sayls':sayLearn(true);break;
+  case'lnext':S.c++;render();sayLearn();break;
+  case'lprev':S.c=Math.max(0,S.c-1);render();sayLearn();break;
+  case'sayi':say(S.u.s[+ds.i][0]);break;
+  case'sayall':say(S.u.s.map(s=>s[0]).join(' '));break;
+  case'togfr':S.showFr=!S.showFr;render();break;
+  case'ldone':{const pr=p.prog[S.u.id]||(p.prog[S.u.id]={});const first=!pr.learn;pr.learn=true;const s=first?addXP(p,5,Math.max(1,Math.round((Date.now()-S.start)/60000))):null;save();st.screen='home';st.sheet=S.u.id;render();if(s){confetti();toast('Objectif du jour atteint ! Autocollant '+s)}else if(first)toast('+5 XP · À toi de t’entraîner !');break}
+  /* exercices */
+  case'say':say(S.qs[S.i].audio);break;case'slow':say(S.qs[S.i].audio,true);break;
+  case'opt':if(!S.answered){S.chosen=+ds.i;answer(S.chosen===S.qs[S.i].ans)}break;
+  case'tile':if(!S.answered&&!S.build.includes(+ds.i)){S.build.push(+ds.i);const q=S.qs[S.i];if(q.kind==='spell')say(q.tiles[+ds.i]);render()}break;
+  case'untile':if(!S.answered){S.build.splice(+ds.i,1);render()}break;
+  case'check':check();break;
+  case'checkDict':{if(S.answered)break;const q=S.qs[S.i],el=document.getElementById('dict'),v=((el&&el.value)||'').trim();if(!v){toast('Écris ta réponse d’abord');break}
+   const tw=q.target.split(/\s+/),mask=lcsMask(tw.map(norm),v.split(/\s+/).map(norm).filter(Boolean));
+   Object.assign(S,{typed:v,dwords:tw,dmask:mask});if(!q.retry){S.dw+=tw.length;S.dok+=mask.filter(Boolean).length}answer(norm(v)===norm(q.target));break}
+  case'dailyDict':{const qs=buildDailyDict(p);if(!qs.length){toast('Découvre d’abord une unité pour débloquer la dictée');break}S={mode:'dictee',qs,u:null,daily:true};initRun();break}
+  case'ml':S.msel=+ds.i;S.mbad=null;{const o=S.qs[S.i].left[+ds.i];if(o.e!==undefined)say(itemsOf(UNIT[S.qs[S.i].uid].u)[o.id].en)}render();break;
+  case'mr':{const q=S.qs[S.i],r=q.right[+ds.i];say(r.t);if(S.msel===null){toast('Touche d’abord une case à gauche');break}
+   if(q.left[S.msel].id===r.id){S.matched.push(r.id);S.msel=null;S.mbad=null;if(S.matched.length===q.left.length){answer(S.merr<=1);break}}
+   else{S.merr++;S.mbad=+ds.i;beep(false)}render();break}
+  case'next':{const pv=S.qs[S.i];S.i++;if(S.mode==='test'&&S.i<S.qs.length&&S.qs[S.i].tl!==pv.tl&&(S.by[pv.tl]||0)<2){finish();break}}if(S.i>=S.qs.length)finish();else{resetQ();render();autoSay()}break;
+  /* parents */
+  case'parent':st.pin={stage:data.pin?'check':'new',buf:'',first:'',err:''};st.screen='gate';render();break;
+  case'pk':{const g=st.pin;if(g.buf.length>=4)break;g.buf+=ds.d;g.err='';
+   if(g.buf.length===4){
+    if(g.stage==='check'){if(g.buf===data.pin){st.screen='parent';st.confirm=null}else{g.err='Code incorrect';g.buf=''}}
+    else if(g.stage==='new'){g.first=g.buf;g.buf='';g.stage='confirm'}
+    else if(g.stage==='confirm'){if(g.buf===g.first){data.pin=g.buf;save();st.screen='parent';toast('Code parent enregistré')}else{g.err='Les codes ne correspondent pas';g.buf='';g.stage='new'}}
+   }render();break}
+  case'sayans':say(S.qs[S.i].sayAns);break;
+  case'words':st.wuid=ds.uid;st.sheet=null;st.screen='words';render();break;
+  case'wback':st.screen='home';st.sheet=st.wuid;render();break;
+  case'wsay':say(wordText(+ds.i));break;case'wslow':say(wordText(+ds.i),true);break;
+  case'wall':{const u=UNIT[st.wuid].u;say(itemsOf(u).map((_,i)=>u.type==='story'?u.s[i]&&u.s[i][0]:wordText(i)).filter(Boolean).join('. '));break}
+  case'pdel':st.pin.buf=st.pin.buf.slice(0,-1);render();break;
+  case'newpin':st.pin={stage:'new',buf:'',first:'',err:''};st.screen='gate';render();break;
+  case'parentBack':st.screen='parent';st.confirm=null;render();break;
+  case'edit':st.edit=ds.id;st.editAv=data.profiles.find(x=>x.id===ds.id).avatar;st.confirm=null;st.screen='edit';render();break;
+  case'add':st.edit='new';st.editAv=pick(AVATARS);st.confirm=null;st.screen='edit';render();break;
+  case'av':st.editAv=ds.v;document.querySelectorAll('.avb').forEach(b=>b.classList.toggle('on',b.dataset.v===ds.v));break;
+  case'del':{const id=st.edit;if(st.confirm==='d'+id){data.profiles=data.profiles.filter(x=>x.id!==id);save();st.screen='parent';st.confirm=null;render()}else{st.confirm='d'+id;const b=document.querySelector('[data-a="del"]');b.textContent='Confirmer la suppression';b.classList.replace('ghost','red')}break}
+  case'retest':{const k=data.profiles.find(x=>x.id===ds.id);k.tested=false;save();toast('Le test sera proposé à '+k.name+' à sa prochaine connexion');render();break}
+  case'reset':{const id=ds.id;if(st.confirm==='r'+id){const k=data.profiles.find(x=>x.id===id);Object.assign(k,{prog:{},mistakes:{},stickers:[],days:{},stats:{ans:0,ok:0},tested:k.age<6});st.confirm=null;save();toast('Progression remise à zéro')}else st.confirm='r'+id;render();break}
+  case'acc':data.settings.accent=ds.v;save();render();break;
+  case'rate':data.settings.rate=+ds.v;save();render();break;
+  case'testvoice':say('Hello! I am Leo the lion. Let’s learn English together!');break;
+ }
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;act(b.dataset.a,b.dataset)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='dict'){e.preventDefault();act('checkDict',{})}});
+document.addEventListener('submit',e=>{
+ e.preventDefault();
+ const name=document.getElementById('f-name').value.trim();if(!name){toast('Indique un prénom');return}
+ const age=Math.min(16,Math.max(2,parseInt(document.getElementById('f-age').value,10)||6));
+ const goal=+document.getElementById('f-goal').value,level=+document.getElementById('f-level').value;
+ if(st.edit==='new'){const k=mk(name,st.editAv,age,level);k.goal=goal;data.profiles.push(k)}
+ else{const k=data.profiles.find(x=>x.id===st.edit);Object.assign(k,{name,age,goal,level,avatar:st.editAv})}
+ save();st.screen='parent';st.confirm=null;render();toast('Profil enregistré');
+});
+render();
+if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+}
+</script>
+</body>
+</html>
