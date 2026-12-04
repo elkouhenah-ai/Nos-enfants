@@ -311,7 +311,7 @@ function defData(){return{v:1,pin:null,settings:{accent:'en-GB',rate:.9},profile
 let data;
 try{data=JSON.parse(localStorage.getItem(KEY))}catch(e){data=null}
 if(!data||!Array.isArray(data.profiles))data=defData();
-function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}try{schedulePush()}catch(e){}}
 save();
 
 const st={screen:'pick',pid:null,view:1,sheet:null,edit:null,editAv:null,confirm:null,pin:{stage:'check',buf:'',first:'',err:''}};
@@ -425,7 +425,7 @@ function pickView(){
  return `<div class="brand"><span class="logo">🦁</span><div><b>Leo English</b><small>Apprends l’anglais en t’amusant</small></div></div>
  <div class="hello"><div><b>Hello! Qui joue aujourd’hui ?</b><span>Choisis ton profil</span></div><span class="big">🦁</span></div>
  <div class="kids">${data.profiles.map(p=>{const t=today(p);return `<button class="kid" data-a="choose" data-id="${p.id}" style="--c:${pcol(p)}"><span class="av">${p.avatar}</span><b>${esc(p.name)}</b><small>Niveau ${p.level} · ${LEVELS[p.level-1].name} (${LEVELS[p.level-1].cls})</small><span class="mini">🔥 ${streak(p)} j · ⭐ ${t.xp}/${p.goal} XP aujourd’hui ${met(p,dkey())?'✅':''}</span></button>`}).join('')}</div>
- <div style="text-align:center;margin-top:18px"><button class="link" data-a="parent">🔒 Espace parents</button></div>
+ ${sync.user?'<p class="note" style="text-align:center;margin:14px 0 0">☁️ Progrès synchronisés entre les appareils</p>':''}<div style="text-align:center;margin-top:18px"><button class="link" data-a="parent">🔒 Espace parents</button></div>
  <p class="foot">Leo English · Développé par AEK</p>`;
 }
 function weekView(p){
@@ -558,12 +558,12 @@ function parentView(){
   <div class="sub">À retravailler (${rev.length})</div><div class="chips">${rev.length?rev.slice(0,14).map(w=>`<span class="wchip">${esc(w)}</span>`).join(''):'<span class="note">Rien pour l’instant 👍</span>'}</div>
   <div class="acts"><button class="btn sky sm" data-a="edit" data-id="${p.id}">Modifier</button><button class="btn sun sm" data-a="retest" data-id="${p.id}">Repasser le test</button><button class="btn ${st.confirm==='r'+p.id?'red':'ghost'} sm" data-a="reset" data-id="${p.id}">${st.confirm==='r'+p.id?'Confirmer la remise à zéro':'Remettre à zéro'}</button></div></div>`;
  });
- h+=`<button class="btn green wide" data-a="add">+ Ajouter un enfant</button>
+ h+=syncCard()+`<button class="btn green wide" data-a="add">+ Ajouter un enfant</button>
  <div class="card"><div class="sub" style="margin-top:0">Voix anglaise</div><div class="seg"><button class="${se.accent==='en-GB'?'on':''}" data-a="acc" data-v="en-GB">🇬🇧 Britannique</button><button class="${se.accent==='en-US'?'on':''}" data-a="acc" data-v="en-US">🇺🇸 Américaine</button><button data-a="testvoice">🔊 Tester</button></div>
  <div class="sub">Vitesse</div><div class="seg">${[[.75,'Lente'],[.9,'Normale'],[1,'Rapide']].map(([r,l])=>`<button class="${se.rate===r?'on':''}" data-a="rate" data-v="${r}">${l}</button>`).join('')}</div>
  <p class="note">La voix vient du téléphone. Si elle est absente, installez une voix anglaise dans les réglages (Accessibilité ou Synthèse vocale). La voix est ralentie automatiquement pour les moins de 6 ans.</p>
  <div class="acts"><button class="btn ghost sm" data-a="newpin">Changer le code parent</button></div></div>
- <p class="note">Les données restent sur cet appareil (pas de compte, pas de publicité).</p></div><p class="foot">Leo English · Développé par AEK</p>`;
+ <p class="note">${sync.user?'Données enregistrées dans votre Firebase familial (aucune publicité).':'Sans connexion, les données restent sur cet appareil (aucune publicité).'}</p></div><p class="foot">Leo English · Développé par AEK</p>`;
  return h;
 }
 function editView(){
@@ -697,9 +697,10 @@ function act(a,ds){
   case'edit':st.edit=ds.id;st.editAv=data.profiles.find(x=>x.id===ds.id).avatar;st.confirm=null;st.screen='edit';render();break;
   case'add':st.edit='new';st.editAv=pick(AVATARS);st.confirm=null;st.screen='edit';render();break;
   case'av':st.editAv=ds.v;document.querySelectorAll('.avb').forEach(b=>b.classList.toggle('on',b.dataset.v===ds.v));break;
-  case'del':{const id=st.edit;if(st.confirm==='d'+id){data.profiles=data.profiles.filter(x=>x.id!==id);save();st.screen='parent';st.confirm=null;render()}else{st.confirm='d'+id;const b=document.querySelector('[data-a="del"]');b.textContent='Confirmer la suppression';b.classList.replace('ghost','red')}break}
+  case'del':{const id=st.edit;if(st.confirm==='d'+id){data.profiles=data.profiles.filter(x=>x.id!==id);if(sync.user){sync.fs.deleteDoc(dref(id)).catch(()=>{});delete sync.last[id]}save();st.screen='parent';st.confirm=null;render()}else{st.confirm='d'+id;const b=document.querySelector('[data-a="del"]');b.textContent='Confirmer la suppression';b.classList.replace('ghost','red')}break}
   case'retest':{const k=data.profiles.find(x=>x.id===ds.id);k.tested=false;save();toast('Le test sera proposé à '+k.name+' à sa prochaine connexion');render();break}
   case'reset':{const id=ds.id;if(st.confirm==='r'+id){const k=data.profiles.find(x=>x.id===id);Object.assign(k,{prog:{},mistakes:{},stickers:[],days:{},stats:{ans:0,ok:0},tested:k.age<6});st.confirm=null;save();toast('Progression remise à zéro')}else st.confirm='r'+id;render();break}
+  case'logout':if(sync.auth)sync.authM.signOut(sync.auth).then(()=>toast('Déconnecté'));break;
   case'acc':data.settings.accent=ds.v;save();render();break;
   case'rate':data.settings.rate=+ds.v;save();render();break;
   case'testvoice':say('Hello! I am Leo the lion. Let’s learn English together!');break;
@@ -709,6 +710,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='dict'){e.preventDefault();act('checkDict',{})}});
 document.addEventListener('submit',e=>{
  e.preventDefault();
+ if(e.target.id==='lf'){const m=document.getElementById('l-mail').value.trim(),pw=document.getElementById('l-pw').value;if(!m||!pw){toast('Indiquez l’e-mail et le mot de passe');return}
+  sync.authM.signInWithEmailAndPassword(sync.auth,m,pw).then(()=>toast('Connecté : synchronisation activée'),()=>toast('Connexion impossible : vérifiez l’e-mail et le mot de passe'));return}
  const name=document.getElementById('f-name').value.trim();if(!name){toast('Indique un prénom');return}
  const age=Math.min(16,Math.max(2,parseInt(document.getElementById('f-age').value,10)||6));
  const goal=+document.getElementById('f-goal').value,level=+document.getElementById('f-level').value;
@@ -716,7 +719,78 @@ document.addEventListener('submit',e=>{
  else{const k=data.profiles.find(x=>x.id===st.edit);Object.assign(k,{name,age,goal,level,avatar:st.editAv})}
  save();st.screen='parent';st.confirm=null;render();toast('Profil enregistré');
 });
+/* ================= SYNCHRONISATION FIREBASE (même projet que Dar El Kouhen) ================= */
+const FB_CONFIG={apiKey:"AIzaSyDqvkat1bjA5lqduCaEag8LNjxXgQ-NCV8",authDomain:"mes-enfants-b56d4.firebaseapp.com",projectId:"mes-enfants-b56d4",storageBucket:"mes-enfants-b56d4.firebasestorage.app",messagingSenderId:"522396291185",appId:"1:522396291185:web:6886c9f243d2aeb1d90bd0"};
+const FAMILY_ID='famille',COL='anglais';
+const sync={on:false,user:null,ready:false,last:{},lastCfg:'',timer:null,err:''};
+const strip=p=>{const{updatedAt,syncedAt,...r}=p;return JSON.stringify(r)};
+const totXP=p=>Object.values(p.days||{}).reduce((a,d)=>a+(d.xp||0),0);
+const dref=id=>sync.fs.doc(sync.db,'families',FAMILY_ID,COL,id);
+function schedulePush(){if(!sync.user||!sync.ready)return;clearTimeout(sync.timer);sync.timer=setTimeout(pushAll,1000)}
+function pushAll(){
+ if(!sync.user)return;
+ data.profiles.forEach((p,i)=>{p.order=i;const j=strip(p);if(sync.last[p.id]!==j){sync.last[p.id]=j;p.updatedAt=Date.now();p.syncedAt=1;sync.fs.setDoc(dref(p.id),JSON.parse(JSON.stringify(p))).catch(e=>console.warn(e))}});
+ const cfg=JSON.stringify({pin:data.pin,settings:data.settings});
+ if(sync.lastCfg!==cfg){sync.lastCfg=cfg;data.cfgAt=Date.now();sync.fs.setDoc(dref('_config'),{pin:data.pin,settings:data.settings,updatedAt:data.cfgAt}).catch(e=>console.warn(e))}
+ try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}
+}
+function applyCfg(c){if(c&&(c.updatedAt||0)>(data.cfgAt||0)){data.pin=c.pin==null?data.pin:c.pin;data.settings=c.settings||data.settings;data.cfgAt=c.updatedAt;sync.lastCfg=JSON.stringify({pin:data.pin,settings:data.settings});return true}return false}
+function firstMerge(remote,ids){
+ if(!ids.length){pushAll();return}
+ const out=[],used=new Set(),nm=x=>String(x.name||'').trim().toLowerCase();
+ ids.map(k=>remote[k]).sort((a,b)=>(a.order||0)-(b.order||0)).forEach(r=>{
+  const l=data.profiles.find(p=>!used.has(p)&&(p.id===r.id||(!p.syncedAt&&nm(p)===nm(r))));
+  if(l)used.add(l);
+  sync.last[r.id]=strip(r);
+  if(l&&l.id===r.id&&(l.updatedAt||0)>(r.updatedAt||0))out.push(l);
+  else if(l&&l.id!==r.id&&totXP(l)>totXP(r)){if(st.pid===l.id)st.pid=r.id;out.push(Object.assign(l,{id:r.id}))}
+  else{if(l&&st.pid===l.id)st.pid=r.id;out.push(r)}
+ });
+ data.profiles.forEach(p=>{if(!used.has(p)&&!p.syncedAt)out.push(p)});
+ data.profiles=out;applyCfg(remote._config);pushAll();
+}
+function applyRemote(remote,ids){
+ const busy=['play','learn'].includes(st.screen);
+ ids.forEach(k=>{const r=remote[k],i=data.profiles.findIndex(p=>p.id===k);
+  if(i<0){data.profiles.push(r);sync.last[k]=strip(r)}
+  else if((r.updatedAt||0)>(data.profiles[i].updatedAt||0)&&!(busy&&st.pid===k)){data.profiles[i]=r;sync.last[k]=strip(r)}});
+ data.profiles=data.profiles.filter(p=>!p.syncedAt||remote[p.id]);
+ applyCfg(remote._config);
+ data.profiles.sort((a,b)=>(a.order||0)-(b.order||0));
+ try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}
+}
+function refreshUI(){
+ if(!cur()&&!['pick','gate','parent','edit'].includes(st.screen)){st.screen='pick';st.pid=null}
+ if(['pick','home','parent','stickers'].includes(st.screen))render();
+}
+function listen(){
+ sync.ready=false;
+ sync.unsub=sync.fs.onSnapshot(sync.fs.collection(sync.db,'families',FAMILY_ID,COL),{includeMetadataChanges:true},snap=>{
+  const remote={};snap.forEach(d=>{remote[d.id]=d.data()});
+  const ids=Object.keys(remote).filter(k=>k!=='_config');
+  if(!sync.ready){if(snap.metadata.fromCache&&!ids.length)return;sync.ready=true;firstMerge(remote,ids)}
+  else applyRemote(remote,ids);
+  sync.err='';refreshUI();
+ },err=>{console.warn(err);sync.err='Accès refusé par Firebase : vérifiez les règles de sécurité.';refreshUI()});
+}
+async function startSync(){
+ try{
+  const base='https://www.gstatic.com/firebasejs/10.12.2/';
+  const[appM,authM,fs]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]);
+  const app=appM.initializeApp(FB_CONFIG),auth=authM.getAuth(app);let db;
+  try{db=fs.initializeFirestore(app,{localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})})}catch(e){db=fs.getFirestore(app)}
+  Object.assign(sync,{fs,db,auth,authM,on:true});
+  authM.onAuthStateChanged(auth,u=>{sync.user=u;if(sync.unsub){sync.unsub();sync.unsub=null}sync.ready=false;if(u)listen();refreshUI()});
+ }catch(e){sync.on=false}
+}
+function syncCard(){
+ if(!sync.on)return `<div class="card"><div class="sub" style="margin-top:0">☁️ Synchronisation</div><p class="note">Indisponible ici (pas de connexion ou aperçu). Utilisez l’appli installée depuis son lien.</p></div>`;
+ if(sync.user)return `<div class="card"><div class="sub" style="margin-top:0">☁️ Synchronisation activée</div><p class="note">Progrès partagés entre tous les appareils de la famille · connecté : ${esc(sync.user.email||'')}</p>${sync.err?`<p class="err">${esc(sync.err)}</p>`:''}<div class="acts"><button class="btn ghost sm" data-a="logout">Se déconnecter</button></div></div>`;
+ return `<div class="card"><div class="sub" style="margin-top:0">☁️ Synchroniser les progrès</div><p class="note">Connectez-vous avec le même compte que Dar El Kouhen. Sur un appareil où Dar El Kouhen est déjà connecté, c’est automatique.</p>
+ <form id="lf" class="form" style="margin-top:8px"><label>E-mail<input id="l-mail" type="email" autocomplete="username" autocapitalize="off"></label><label>Mot de passe<input id="l-pw" type="password" autocomplete="current-password"></label><button class="btn sky wide" type="submit">Se connecter</button></form></div>`;
+}
 render();
+startSync();
 if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
 }
 </script>
